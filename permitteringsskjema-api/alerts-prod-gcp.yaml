@@ -1,0 +1,30 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: permitteringsskjema-api-alerts
+  namespace: fager
+  labels:
+    team: fager
+spec:
+  groups:
+    - name: permitteringsskjema-api-alerts
+      rules:
+        - alert: JournalforingPermitteringForsinket
+          expr: |
+            max(permitteringsskjema_journalforing_oldest_seconds) > 14400
+          for: 5m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "Den eldste permitteringsmeldingen har ventet på journalføring i over 4 timer."
+
+        - alert: MetrikkMangler
+          expr: absent(permitteringsskjema_journalforing_oldest_seconds)
+          for: 30m
+          labels:
+            namespace: fager
+            severity: warning
+            metrikk: permitteringsskjema_journalforing_oldest_seconds
+          annotations:
+            summary: "Metrikken permitteringsskjema_journalforing_oldest_seconds finnes ikke i prod-gcp. JournalforingPermitteringForsinket kan ikke fyre."

@@ -1,0 +1,97 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: felles-alerts
+  namespace: fager
+  labels:
+    team: fager
+spec:
+  groups:
+    - name: felles-alerts
+      rules:
+        - alert: Ingress4xxFager
+          expr: |
+            100 * (
+              sum by (service) (rate(nginx_ingress_controller_requests{status=~"^4\\d[023456789]", status!="499", namespace="fager"}[3m]))
+              /
+              sum by (service) (rate(nginx_ingress_controller_requests{namespace="fager"}[3m]))
+            ) > 25
+          for: 5m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "Over 25 % av kallene til {{ $labels.service }} via ingress gir HTTP 4xx (utenom 401 og 499)."
+
+        - alert: Ingress5xxFager
+          expr: |
+            100 * (
+              sum by (service) (rate(nginx_ingress_controller_requests{status=~"^5\\d\\d", namespace="fager"}[3m]))
+              /
+              sum by (service) (rate(nginx_ingress_controller_requests{namespace="fager"}[3m]))
+            ) > 5
+          for: 5m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "HTTP 5xx via ingress over grenseverdi i {{ $labels.service }}"
+
+        - alert: OOMKilled
+          expr: |
+            kube_pod_container_status_last_terminated_reason{reason="OOMKilled", namespace=~"fager|permittering-og-nedbemanning"}
+            * on (namespace, pod, container) group_left
+            sum by (namespace, pod, container) (
+              increase(kube_pod_container_status_restarts_total{namespace=~"fager|permittering-og-nedbemanning"}[10m])
+            ) > 0
+          for: 5m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "OOMKilled restart loop: {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }})"
+            consequence: "Containeren {{ $labels.container }} er OOMKilled og restartet {{ $value }} ganger de siste 10 minuttene."
+            action: "Øk minnegrensen eller let etter en minnelekkasje."
+
+        - alert: CrashLoopBackOff
+          expr: |
+            max by (namespace, pod, container) (
+              kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff", namespace=~"fager|permittering-og-nedbemanning"}
+            ) > 0
+          for: 15m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "CrashLoopBackOff: {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }})"
+            action: "Sjekk loggene og events for poden: `kubectl -n {{ $labels.namespace }} logs {{ $labels.pod }} -c {{ $labels.container }} --previous`"
+
+        - alert: IngenTilgjengeligeReplicas
+          expr: |
+            sum by (deployment) (
+              kube_deployment_status_replicas_available{namespace=~"fager|permittering-og-nedbemanning"}
+            ) < 1
+          for: 5m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "Ingen tilgjengelige replicas for {{ $labels.deployment }}"
+
+        - alert: BffHttpFeil
+          expr: |
+            (
+              100 * (
+                sum by (app, route) (rate(http_request_duration_seconds_count{namespace=~"fager|permittering-og-nedbemanning", method!="HEAD", code=~"4..|5..", code!="401", route!="/min-side-arbeidsgiver/arbeidsgiver-arbeidsforhold-api"}[15m]))
+                /
+                sum by (app, route) (rate(http_request_duration_seconds_count{namespace=~"fager|permittering-og-nedbemanning", method!="HEAD"}[15m]))
+              )
+              unless
+              sum by (app, route) (rate(http_request_duration_seconds_count{namespace=~"fager|permittering-og-nedbemanning", method!="HEAD"}[15m])) < 0.1
+            ) > 5
+          for: 5m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "BFF http feil overstiger grenseverdi i {{ $labels.app }} for route {{ $labels.route }}"
