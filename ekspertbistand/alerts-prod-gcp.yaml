@@ -1,0 +1,30 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ekspertbistand-alerts
+  namespace: fager
+  labels:
+    team: fager
+spec:
+  groups:
+    - name: ekspertbistand-alerts
+      rules:
+        - alert: ConsumerLagEkspertbistand
+          expr: |
+            kafka_consumergroup_group_topic_sum_lag{k8s_cluster_name="prod", group=~"fager\\.ekspertbistand\\..*"} > 100
+          for: 5m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "Det har vært consumer lag i prod-gcp i en lengre periode på {{ $labels.group }}"
+
+        - alert: MetrikkMangler
+          expr: absent(kafka_consumergroup_group_topic_sum_lag{k8s_cluster_name="prod", group=~"fager\\.ekspertbistand\\..*"})
+          for: 30m
+          labels:
+            namespace: fager
+            severity: warning
+            metrikk: kafka_consumergroup_group_topic_sum_lag
+          annotations:
+            summary: "Consumer lag for fager.ekspertbistand.* finnes ikke i prod-gcp. ConsumerLagEkspertbistand kan ikke fyre."

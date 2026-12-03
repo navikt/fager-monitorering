@@ -1,0 +1,89 @@
+name: Alerts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "*/alerts-*-gcp.yaml"
+      - ".github/workflows/deploy.yaml"
+  pull_request:
+    paths:
+      - "*/alerts-*-gcp.yaml"
+      - ".github/workflows/deploy.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Hent ut regler fra PrometheusRule
+        run: |
+          mkdir -p "$RUNNER_TEMP/rules"
+          for f in */alerts-*-gcp.yaml; do
+            yq -e '.kind == "PrometheusRule"' "$f" > /dev/null
+            yq '.spec' "$f" > "$RUNNER_TEMP/rules/$(dirname "$f")-$(basename "$f")"
+          done
+      - name: promtool check rules
+        run: |
+          cd "$RUNNER_TEMP/rules"
+          files=(*.yaml)
+          docker run --rm -v "$RUNNER_TEMP/rules:/rules:ro" --entrypoint promtool \
+            prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 \
+            check rules "${files[@]/#//rules/}"
+
+  deploy-dev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: lint
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - id: files
+        run: |
+          shopt -s nullglob
+          files=(*/alerts-dev-gcp.yaml)
+          echo "resource=$(IFS=,; echo "${files[*]}")" >> "$GITHUB_OUTPUT"
+      - uses: nais/deploy/actions/deploy@427e29c94d911626a023a76f402f6dcae1f840b7 # v3
+        if: steps.files.outputs.resource != ''
+        env:
+          CLUSTER: dev-gcp
+          RESOURCE: ${{ steps.files.outputs.resource }}
+
+  deploy-prod:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: lint
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - id: files
+        run: |
+          shopt -s nullglob
+          files=(*/alerts-prod-gcp.yaml)
+          echo "resource=$(IFS=,; echo "${files[*]}")" >> "$GITHUB_OUTPUT"
+      - uses: nais/deploy/actions/deploy@427e29c94d911626a023a76f402f6dcae1f840b7 # v3
+        if: steps.files.outputs.resource != ''
+        env:
+          CLUSTER: prod-gcp
+          RESOURCE: ${{ steps.files.outputs.resource }}

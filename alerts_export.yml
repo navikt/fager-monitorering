@@ -1,0 +1,2241 @@
+apiVersion: 1
+groups:
+    - orgId: 1
+      name: 5m
+      folder: fager
+      interval: 5m
+      rules:
+        - uid: eg65hgy3gunswb
+          title: SQL-spørringer 99% alert
+          condition: D
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 60
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                exemplar: true
+                expr: max(database_execution_seconds{app!~"notifikasjon-statistikk|notifikasjon-dataprodukt", quantile="0.99", sql!~".*refresh_ekstern_varsel_kontaktinfo_to_delete|.*delete_ekstern_varsel_kontaktinfo"}) by (app, sql) > 0.1
+                instant: false
+                interval: ""
+                intervalMs: 50
+                legendFormat: '{{app}}: {{sql}}'
+                maxDataPoints: 1500
+                range: true
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params: []
+                      reducer:
+                        params: []
+                        type: avg
+                      type: query
+                datasource:
+                    name: Expression
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: max
+                refId: C
+                type: reduce
+            - refId: D
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 2.5
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params: []
+                      reducer:
+                        params: []
+                        type: avg
+                      type: query
+                datasource:
+                    name: Expression
+                    type: __expr__
+                    uid: __expr__
+                expression: C
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: D
+                type: threshold
+          dashboardUid: xnzUwSuGz
+          panelId: 82
+          noDataState: OK
+          execErrState: OK
+          for: 30m
+          annotations:
+            __alertId__: "1119"
+            __dashboardUid__: xnzUwSuGz
+            __panelId__: "82"
+            summary: Treg SQL-spørring {{ $labels.app }} {{ $labels.sql }}
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            env: prod-gcp
+            rule_uid: e0084fa1-0679-4b58-a04c-18bd9c550b65
+            severity: critical
+          isPaused: false
+        - uid: dg65i17ktdvy8b
+          title: SQL-spørringer 99% alert
+          condition: D
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 60
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                exemplar: true
+                expr: max(database_execution_seconds{app!~"notifikasjon-statistikk|notifikasjon-dataprodukt", quantile="0.99", sql!~".*refresh_ekstern_varsel_kontaktinfo_to_delete|.*delete_ekstern_varsel_kontaktinfo"}) by (app, sql) > 0.1
+                instant: false
+                interval: ""
+                intervalMs: 50
+                legendFormat: '{{app}}: {{sql}}'
+                maxDataPoints: 1500
+                range: true
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params: []
+                      reducer:
+                        params: []
+                        type: avg
+                      type: query
+                datasource:
+                    name: Expression
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: max
+                refId: C
+                type: reduce
+            - refId: D
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 2.5
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params: []
+                      reducer:
+                        params: []
+                        type: avg
+                      type: query
+                datasource:
+                    name: Expression
+                    type: __expr__
+                    uid: __expr__
+                expression: C
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: D
+                type: threshold
+          dashboardUid: xnzUwSuGz
+          panelId: 82
+          noDataState: OK
+          execErrState: OK
+          for: 30m
+          annotations:
+            __alertId__: "1119"
+            __dashboardUid__: xnzUwSuGz
+            __panelId__: "82"
+            summary: Treg SQL-spørring {{ $labels.app }} {{ $labels.sql }}
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            env: prod-gcp
+            rule_uid: e0084fa1-0679-4b58-a04c-18bd9c550b65
+            severity: critical
+          isPaused: false
+        - uid: bg65i6tmw75kwb
+          title: http requests, 4- og 500 feil alert
+          condition: B
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                exemplar: true
+                expr: round(sum(increase(http_request_duration_seconds_count{app="min-side-arbeidsgiver", route="/min-side-arbeidsgiver/api", code!="200", code!="204", code!="401", code!="502", code!="503", code!="504"}[3m])) by (method, code))
+                instant: true
+                interval: ""
+                intervalMs: 500
+                legendFormat: ""
+                maxDataPoints: 1500
+                range: false
+                refId: A
+            - refId: B
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 50
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        type: avg
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: classic_conditions
+          dashboardUid: bqhN_S8Wz
+          panelId: 6
+          noDataState: OK
+          execErrState: OK
+          for: 10m
+          annotations:
+            __alertId__: "613"
+            __dashboardUid__: bqhN_S8Wz
+            __panelId__: "6"
+            summary: "min-side-ag Backend returnerer uvanlig mange feilkoder i prod. sjekk loggene \nhttps://grafana.nav.cloud.nais.io/a/grafana-lokiexplore-app/explore/service_name/min-side-arbeidsgiver-api/logs?from=now-15m&to=now&var-ds=PEA2100DC89AE9FE2&var-filters=service_name%7C%3D%7Cmin-side-arbeidsgiver-api&patterns=%5B%5D&var-fields=&var-levels=&var-metadata=&var-patterns=&var-lineFilterV2=&var-lineFilters=&timezone=browser&var-lineFormat=&var-jsonFields=&var-all-fields=&urlColumns=%5B%5D&visualizationType=%22json%22&displayedFields=%5B%5D&userDisplayedFields=false&sortOrder=%22Descending%22&wrapLogMessage=true"
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            app: min-side-arbeidsgiver-api
+            env: prod-gcp
+            rule_uid: d055e713-f577-4d87-8848-497ba973fa47
+            severity: critical
+          isPaused: false
+        - uid: fg65i8ki05u68f
+          title: Bruker-api rapportert altinn-feil i graphql (5min) alert
+          condition: A
+          data:
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 100
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - AntallKall
+                      reducer:
+                        type: min
+                    - evaluator:
+                        params:
+                            - 5
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - ProsentFeil
+                      reducer:
+                        type: min
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: A
+                type: classic_conditions
+            - refId: AntallKall
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: sum(increase(graphql_bruker_altinn_success_total{namespace="fager", app="notifikasjon-bruker-api"}[5m]))
+                instant: true
+                intervalMs: 200
+                legendFormat: Antall kall
+                maxDataPoints: 1500
+                range: false
+                refId: AntallKall
+            - refId: ProsentFeil
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: sum(increase(graphql_bruker_altinn_error_total{namespace="fager", app="notifikasjon-bruker-api"}[5m]))
+                instant: true
+                intervalMs: 200
+                legendFormat: Prosent Feil
+                maxDataPoints: 1500
+                range: false
+                refId: ProsentFeil
+          dashboardUid: cLhBLJVVk
+          panelId: 82
+          noDataState: OK
+          execErrState: OK
+          for: 5m
+          annotations:
+            __alertId__: "977"
+            __dashboardUid__: cLhBLJVVk
+            __panelId__: "82"
+            summary: Mer enn 5% av kallene rapporterer om feil med Altinn.
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            app: notifikasjon-bruker-api
+            env: prod-gcp
+            rule_uid: ffa07cf2-0370-440c-9fb2-779568299c90
+            severity: critical
+          isPaused: false
+        - uid: dg65iavvi718gc
+          title: Retries per partition alert
+          condition: B
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                exemplar: true
+                expr: kafka_consumer_retries_per_partition{app=~"notifikasjon-.*"}
+                format: time_series
+                instant: false
+                interval: ""
+                intervalMs: 200
+                legendFormat: p-{{partition}} ({{app}})
+                maxDataPoints: 1500
+                range: true
+                refId: A
+            - refId: B
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 2
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        type: max
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: classic_conditions
+          dashboardUid: xnzUwSuGz
+          panelId: 55
+          noDataState: OK
+          execErrState: OK
+          for: 20m
+          annotations:
+            __alertId__: "835"
+            __dashboardUid__: xnzUwSuGz
+            __panelId__: "55"
+            summary: Retries på en partisjon i prod overstiger grenseverdi
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            env: prod-gcp
+            rule_uid: c982941c-d1ad-4909-93a8-6f3d1fb739d3
+            severity: critical
+          isPaused: false
+        - uid: cg65ida9o9og0e
+          title: Maskinporten-token
+          condition: B
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                exemplar: true
+                expr: min(maskinporten_token_expiry_seconds{app="altinn-rettigheter-proxy"})
+                instant: true
+                interval: ""
+                intervalMs: 200
+                legendFormat: ""
+                maxDataPoints: 1500
+                range: false
+                refId: A
+            - refId: B
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 20
+                        type: lt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        type: avg
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: classic_conditions
+          dashboardUid: X7LCJ49Wk
+          panelId: 31
+          noDataState: OK
+          execErrState: OK
+          for: 5m
+          annotations:
+            __alertId__: "921"
+            __dashboardUid__: X7LCJ49Wk
+            __panelId__: "31"
+            summary: maskinporten-token utløper snart for altinn-rettigheter-proxy.
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            app: altinn-rettigheter-proxy
+            env: prod-gcp
+            rule_uid: dcb9be69-ba9d-4c38-95fa-6351484db45c
+            severity: critical
+          isPaused: false
+        - uid: ag65iesd8k4jkf
+          title: Suspekte kall siste døgn alert
+          condition: B
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                exemplar: true
+                expr: sum(increase(suspekt_antall{app="altinn-varsel-firewall"}[1h]))
+                format: time_series
+                instant: true
+                interval: ""
+                intervalMs: 200
+                legendFormat: antall suspekte kall
+                maxDataPoints: 1500
+                range: false
+                refId: A
+            - refId: B
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        type: max
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: classic_conditions
+          dashboardUid: xnzUwSuGz
+          panelId: 64
+          noDataState: OK
+          execErrState: OK
+          for: 5m
+          annotations:
+            __alertId__: "913"
+            __dashboardUid__: xnzUwSuGz
+            __panelId__: "64"
+            summary: suspekt kall mot altinn-varsel-firewall
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            env: prod-gcp
+            rule_uid: a5e8e2ee-1388-47e9-9bd9-b1632564b264
+            severity: critical
+          isPaused: false
+        - uid: dg65ig0fy3p4wf
+          title: Consumer lag alert b9626c34-95d3-4c87-832b-44e5485b28ef
+          condition: A
+          data:
+            - refId: sum_lag
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                exemplar: true
+                expr: kafka_consumergroup_group_topic_sum_lag{topic=~"teamsykmelding.syfo-narmesteleder-leesah|teamsykmelding.syfo-sendt-sykmelding|arbeidsgiver.tiltak-refusjon-endret-status|pia.sykefravarsstatistikk-.*|fager.ekstern-varsling-status",group=~"min-side-arbeidsgiver-narmesteleder-model-builder-1|min-side-arbeidsgiver-sykmelding-1|min-side-arbeidsgiver-1|min-side-arbeidsgiver-sf.*|min-side-arbeidsgiver-varsling-status-1"}
+                instant: false
+                interval: ""
+                intervalMs: 200
+                legendFormat: '{{group}} {{topic}}'
+                maxDataPoints: 1500
+                range: true
+                refId: sum_lag
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 100
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - sum_lag
+                      reducer:
+                        type: max
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: A
+                type: classic_conditions
+          dashboardUid: bqhN_S8Wz
+          panelId: 19
+          noDataState: OK
+          execErrState: OK
+          for: 1h
+          annotations:
+            __alertId__: "923"
+            __dashboardUid__: bqhN_S8Wz
+            __panelId__: "19"
+            summary: Det har vært consumer lag i en lengre periode på {{$labels.group}}
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            env: prod-gcp
+            rule_uid: b9626c34-95d3-4c87-832b-44e5485b28ef
+            severity: critical
+          isPaused: false
+        - uid: cg65ihabxwoaob
+          title: HTTP 4xx (utenom 401) via ingress alert
+          condition: A
+          data:
+            - refId: 4xx-prosent-arbeidsgiver
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: (100 * (sum by (service) (rate(nginx_ingress_controller_requests{status=~"^4\\d[023456789]", namespace="arbeidsgiver", service="altinn-rettigheter-proxy"}[3m])) / sum by (service) (rate(nginx_ingress_controller_requests{namespace="arbeidsgiver", service="altinn-rettigheter-proxy"}[3m]))))
+                instant: false
+                intervalMs: 200
+                legendFormat: __auto
+                maxDataPoints: 1500
+                range: true
+                refId: 4xx-prosent-arbeidsgiver
+            - refId: 4xx-prosent-fager
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: (100 * (sum by (service) (rate(nginx_ingress_controller_requests{status=~"^4\\d[023456789]", status!="499",  namespace="fager"}[3m])) / sum by (service) (rate(nginx_ingress_controller_requests{namespace="fager"}[3m]))))
+                instant: false
+                intervalMs: 200
+                legendFormat: __auto
+                maxDataPoints: 1500
+                range: true
+                refId: 4xx-prosent-fager
+            - refId: 4xx-prosent-permittering
+              relativeTimeRange:
+                from: 43200
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: (100 * (sum by (service) (rate(nginx_ingress_controller_requests{status=~"^4\\d[023456789]", status!="499",  namespace="permittering-og-nedbemanning", service="permittering"}[12h])) / sum by (service) (rate(nginx_ingress_controller_requests{namespace="permittering-og-nedbemanning", service="permittering"}[12h]))))
+                instant: false
+                intervalMs: 10000
+                legendFormat: __auto
+                maxDataPoints: 1500
+                range: true
+                refId: 4xx-prosent-permittering
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 25
+                        type: gt
+                      operator:
+                        type: when
+                      query:
+                        params:
+                            - 4xx-prosent-fager
+                      reducer:
+                        type: min
+                    - evaluator:
+                        params:
+                            - 25
+                        type: gt
+                      operator:
+                        type: or
+                      query:
+                        params:
+                            - 4xx-prosent-arbeidsgiver
+                      reducer:
+                        type: min
+                    - evaluator:
+                        params:
+                            - 25
+                            - 0
+                        type: gt
+                      operator:
+                        type: or
+                      query:
+                        params:
+                            - 4xx-prosent-permittering
+                      reducer:
+                        params: []
+                        type: min
+                      type: query
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: A
+                type: classic_conditions
+          dashboardUid: UWRH8TRnz
+          panelId: 20
+          noDataState: OK
+          execErrState: OK
+          for: 5m
+          annotations:
+            __alertId__: "980"
+            __dashboardUid__: UWRH8TRnz
+            __panelId__: "20"
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            env: prod-gcp
+            rule_uid: a648fc7c-f228-4c56-b168-494e9b40b26e
+            severity: critical
+          isPaused: false
+        - uid: ag65ikhnfngu8c
+          title: HTTP 5xx via ingress (% av totalt) alert
+          condition: A
+          data:
+            - refId: 5xx-prosent-arbeidsgiver
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: ' (100 * (sum by (service) (rate(nginx_ingress_controller_requests{status=~"^5\\d\\d", namespace="arbeidsgiver", service="altinn-rettigheter-proxy"}[3m])) / sum by (service) (rate(nginx_ingress_controller_requests{namespace="arbeidsgiver", service="altinn-rettigheter-proxy"}[3m]))))'
+                instant: true
+                intervalMs: 200
+                legendFormat: __auto
+                maxDataPoints: 1500
+                range: false
+                refId: 5xx-prosent-arbeidsgiver
+            - refId: 5xx-prosent-fager
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: ' (100 * (sum by (service) (rate(nginx_ingress_controller_requests{status=~"^5\\d\\d", namespace="fager"}[3m])) / sum by (service) (rate(nginx_ingress_controller_requests{namespace="fager"}[3m]))))'
+                instant: true
+                intervalMs: 200
+                legendFormat: __auto
+                maxDataPoints: 1500
+                range: false
+                refId: 5xx-prosent-fager
+            - refId: 5xx-prosent-permittering
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: ' (100 * (sum by (service) (rate(nginx_ingress_controller_requests{status=~"^5\\d\\d", namespace="permittering-og-nedbemanning", service="permittering"}[3m])) / sum by (service) (rate(nginx_ingress_controller_requests{namespace="permittering-og-nedbemanning", service="permittering"}[3m]))))'
+                instant: false
+                intervalMs: 200
+                legendFormat: __auto
+                maxDataPoints: 1500
+                range: true
+                refId: 5xx-prosent-permittering
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 5
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - 5xx-prosent-fager
+                      reducer:
+                        type: min
+                    - evaluator:
+                        params:
+                            - 5
+                        type: gt
+                      operator:
+                        type: or
+                      query:
+                        params:
+                            - 5xx-prosent-arbeidsgiver
+                      reducer:
+                        type: min
+                    - evaluator:
+                        params:
+                            - 5
+                            - 0
+                        type: gt
+                      operator:
+                        type: or
+                      query:
+                        params:
+                            - 5xx-prosent-permittering
+                      reducer:
+                        params: []
+                        type: min
+                      type: query
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: A
+                type: classic_conditions
+          dashboardUid: UWRH8TRnz
+          panelId: 18
+          noDataState: OK
+          execErrState: OK
+          for: 5m
+          annotations:
+            __alertId__: "979"
+            __dashboardUid__: UWRH8TRnz
+            __panelId__: "18"
+            summary: HTTP 5xx via ingress over grenseverdi i {{service}}
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            env: prod-gcp
+            rule_uid: d49fb0ef-1d9a-4c4a-af87-59971ed35169
+            severity: critical
+          isPaused: false
+        - uid: eg65ilyistngge
+          title: Consumer lag dev alert
+          condition: A
+          data:
+            - refId: B
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000020"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000020"
+                editorMode: code
+                exemplar: true
+                expr: kafka_consumergroup_group_topic_sum_lag{topic="fager.notifikasjon",group!~"null|statistikk.*|skedulert-utgaatt-1|skedulert-utgatt-model-builder|skedulert-paaminnelse.*|replay-validator|manuelt-vedlikehold-.*|.*rebuild.*"}
+                instant: false
+                interval: ""
+                intervalMs: 200
+                legendFormat: '{{group}}'
+                maxDataPoints: 1500
+                range: true
+                refId: B
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 100
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - B
+                      reducer:
+                        type: max
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: A
+                type: classic_conditions
+          dashboardUid: xnzUwSuGz
+          panelId: 79
+          noDataState: OK
+          execErrState: OK
+          for: 2h
+          annotations:
+            __alertId__: "1111"
+            __dashboardUid__: xnzUwSuGz
+            __panelId__: "79"
+            summary: Det har vært consumer lag i dev-gcp i en lengre periode på {{group}}
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            env: dev-gcp
+            rule_uid: bc1acd9b-72a0-454f-80e0-551b7209916e
+            severity: warning
+          isPaused: false
+        - uid: cg65inafmo1kwc
+          title: Emergency break alert
+          condition: B
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                exemplar: true
+                expr: max(processing_emergency_break)
+                format: time_series
+                instant: true
+                interval: ""
+                intervalMs: 200
+                legendFormat: taking a emergency break bcs of emergency brake
+                maxDataPoints: 1500
+                range: false
+                refId: A
+            - refId: B
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        type: max
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: classic_conditions
+          dashboardUid: xnzUwSuGz
+          panelId: 57
+          noDataState: OK
+          execErrState: OK
+          for: 5m
+          annotations:
+            __alertId__: "960"
+            __dashboardUid__: xnzUwSuGz
+            __panelId__: "57"
+            summary: Emergency brake for ekstern varsling (SMS/EPOST) aktivert — SMS/epost sendes derfor ikke. Dette har skjedd fordi appen har merket noe uventet (tom database, f.eks.). Før man skrur av emergency brake, så burde man sjekke hvorfor emerency brake ble aktivert, og forsikre seg om at app-en ikke vil sende gamle varsler på nytt, når bremsen skrus av.
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            env: prod-gcp
+            rule_uid: a4ac0a46-3b50-4464-80e2-b4734f6e7634
+            severity: critical
+          isPaused: false
+        - uid: dg65iprtiv1moe
+          title: logginslagg på error nivå alert
+          condition: A
+          data:
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - increase15min
+                      reducer:
+                        type: max
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: A
+                type: classic_conditions
+            - refId: increase15min
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                exemplar: true
+                expr: sum(increase(logback_events_total{app="min-side-arbeidsgiver-api", level=~"error"}[15m]))
+                instant: false
+                interval: ""
+                intervalMs: 500
+                legendFormat: ""
+                maxDataPoints: 1500
+                range: true
+                refId: increase15min
+          dashboardUid: bqhN_S8Wz
+          panelId: 13
+          noDataState: OK
+          execErrState: OK
+          for: 5m
+          annotations:
+            __alertId__: "756"
+            __dashboardUid__: bqhN_S8Wz
+            __panelId__: "13"
+            summary: det har blitt logget en feil i min-side-arbeidsgiver i prod-gcp, vennligst sjekk loggene https://logs.adeo.no/app/dashboards#/view/754c72d0-76d8-11eb-90cb-7315dfb7dea6
+          labels:
+            app: min-side-arbeidsgiver-api
+            env: prod-gcp
+            rule_uid: fd3e1a41-b8a4-4ef8-b26f-a34418cfad61
+            severity: critical
+          isPaused: false
+        - uid: dg65itz5oeby8b
+          title: OOMKilled
+          condition: B
+          data:
+            - refId: CrashLoopBackoff
+              relativeTimeRange:
+                from: 1800
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: |-
+                    max by (namespace, pod, container) (
+                        kube_pod_container_status_waiting_reason{
+                            reason="CrashLoopBackOff",
+                            namespace=~"fager|permittering-og-nedbemmanning"
+                        }
+                    )
+                instant: true
+                interval: ""
+                intervalMs: 30000
+                legendFormat: '{{container}} CrashLoopBackOff '
+                maxDataPoints: 43200
+                range: false
+                refId: CrashLoopBackoff
+            - refId: OOMKilled
+              relativeTimeRange:
+                from: 1800
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: |-
+                    kube_pod_container_status_last_terminated_reason{
+                        reason="OOMKilled",
+                        namespace=~"fager|permittering-og-nedbemmanning"
+                    }
+                    * on (namespace, pod, container) group_left
+                    sum by (namespace, pod, container) (
+                        increase(kube_pod_container_status_restarts_total{namespace=~"fager|permittering-og-nedbemmanning"}[10m])
+                    )
+                instant: true
+                interval: ""
+                intervalMs: 30000
+                legendFormat: '{{container}} OOMKIlled '
+                maxDataPoints: 43200
+                range: false
+                refId: OOMKilled
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params: []
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: OOMKilled
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: A
+                type: reduce
+            - refId: B
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params: []
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: threshold
+          dashboardUid: UWRH8TRnz
+          panelId: 22
+          noDataState: OK
+          execErrState: OK
+          for: 5m
+          keepFiringFor: 5m
+          annotations:
+            __dashboardUid__: UWRH8TRnz
+            __panelId__: "22"
+            description: Container {{ $labels.container }} in pod {{ $labels.pod }} (namespace {{ $labels.namespace }}) has been OOMKilled and restarted {{ $value }} time(s) in the last 10 minutes. Likely needs a memory limit increase or a memory leak investigation.
+            summary: 'OOMKilled restart loop: {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }})'
+          isPaused: false
+          notification_settings:
+            receiver: 'Slack #team-fager-alerts'
+        - uid: dg65iw5yh30u8f
+          title: Deployments
+          condition: C
+          data:
+            - refId: fager-deployments
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: sum (kube_deployment_status_replicas_available{namespace=~"fager|permittering-og-nedbemmaning"}) by (deployment)
+                instant: false
+                intervalMs: 200
+                legendFormat: '{{deployment}}'
+                maxDataPoints: 1500
+                range: true
+                refId: fager-deployments
+            - refId: B
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params: []
+                      reducer:
+                        params: []
+                        type: avg
+                      type: query
+                datasource:
+                    name: Expression
+                    type: __expr__
+                    uid: __expr__
+                expression: fager-deployments
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: max
+                refId: B
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 1
+                            - 0
+                        type: lt
+                      operator:
+                        type: and
+                      query:
+                        params: []
+                      reducer:
+                        params: []
+                        type: avg
+                      type: query
+                datasource:
+                    name: Expression
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          dashboardUid: UWRH8TRnz
+          panelId: 16
+          noDataState: OK
+          execErrState: OK
+          for: 5m
+          annotations:
+            __alertId__: "978"
+            __dashboardUid__: UWRH8TRnz
+            __panelId__: "16"
+            summary: antall deployments er under grenseverdi for {{ $labels.deployment }}
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            env: prod-gcp
+            rule_uid: dbd6912d-207d-4137-8c0a-85c7327b5597
+            severity: critical
+          isPaused: false
+          notification_settings:
+            receiver: 'Slack #team-fager-alerts'
+        - uid: dg65iyi57vw8wc
+          title: økning saker hentet alert
+          condition: B
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                exemplar: false
+                expr: sum(increase(saker_hentet_total[$__rate_interval]))
+                format: time_series
+                instant: false
+                interval: ""
+                intervalMs: 200
+                legendFormat: ""
+                maxDataPoints: 1500
+                range: true
+                refId: A
+            - refId: B
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 1
+                        type: lt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        type: max
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: classic_conditions
+          dashboardUid: 2U4EXBy7z
+          panelId: 85
+          noDataState: OK
+          execErrState: OK
+          for: 2d
+          annotations:
+            __alertId__: "1035"
+            __dashboardUid__: 2U4EXBy7z
+            __panelId__: "85"
+            summary: ':rotating_light: :rotating_light: INGEN HAR SETT SAKER PÅ 48 TIMER'
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            env: prod-gcp
+            rule_uid: ee1c1f0b-25d8-4b85-92eb-6f400a78f574
+            severity: critical
+          isPaused: false
+        - uid: ag65j2mjl7zeod
+          title: Jobbkø for ekstern varsling er stor og tømmes for sakte
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                exemplar: false
+                expr: deriv(max by (namespace, app) (jobqueue_size)[1h:1m])
+                instant: false
+                interval: ""
+                intervalMs: 1000
+                legendFormat: __auto
+                maxDataPoints: 1500
+                range: true
+                refId: A
+            - refId: B
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: deriv(waitqueue_size{resume_job_at="future"}[3h])
+                instant: true
+                intervalMs: 1000
+                legendFormat: __auto
+                maxDataPoints: 43200
+                range: false
+                refId: B
+            - refId: D
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: min_over_time(max by (namespace, app) (jobqueue_size)[3h:1m])
+                instant: true
+                intervalMs: 1000
+                legendFormat: __auto
+                maxDataPoints: 43200
+                range: false
+                refId: D
+            - refId: E
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params: []
+                      reducer:
+                        params: []
+                        type: avg
+                      type: query
+                datasource:
+                    name: Expression
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: E
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params: []
+                      reducer:
+                        params: []
+                        type: avg
+                      type: query
+                datasource:
+                    name: Expression
+                    type: __expr__
+                    uid: __expr__
+                expression: $D > 1000 && $E > -0.01
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: math
+          dashboardUid: _CEEMTr7z
+          panelId: 36
+          noDataState: OK
+          execErrState: OK
+          for: 2h
+          annotations:
+            __alertId__: "1034"
+            __dashboardUid__: _CEEMTr7z
+            __panelId__: "36"
+            description: Jobbkøen har vært over 1000 jobber de siste 3 timene og reduseres med mindre enn 36 jobber per time.
+            summary: Jobbkø for ekstern varsling er stor og tømmes for sakte
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            app: notifikasjon-ekstern-varsling
+            env: prod-gcp
+            rule_uid: e79e8b49-2c3e-40a7-a575-c78fe0c30746
+            severity: critical
+          isPaused: false
+        - uid: fg65j3t8gqy9sf
+          title: økning notifikasjoner hentet alert
+          condition: B
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                exemplar: false
+                expr: sum(increase(notifikasjoner_hentet_total[5m]))
+                format: time_series
+                instant: false
+                interval: ""
+                intervalMs: 200
+                legendFormat: ""
+                maxDataPoints: 1500
+                range: true
+                refId: A
+            - refId: B
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 1
+                        type: lt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        type: max
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: classic_conditions
+          dashboardUid: vk9LN9I7z
+          panelId: 81
+          noDataState: OK
+          execErrState: OK
+          for: 2d
+          annotations:
+            __alertId__: "896"
+            __dashboardUid__: vk9LN9I7z
+            __panelId__: "81"
+            summary: ':rotating_light: :rotating_light: INGEN HAR SETT NOTIFIKASJONER PÅ 48 TIMER'
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            env: prod-gcp
+            rule_uid: b3e8e744-928c-4360-8694-9a673f1921a6
+            severity: critical
+          isPaused: false
+        - uid: fg65j56m3zkzkd
+          title: Journalføring av permitteringsmelding alert
+          condition: B
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: max (permitteringsskjema_journalforing_oldest_seconds)
+                instant: false
+                intervalMs: 200
+                legendFormat: __auto
+                maxDataPoints: 1500
+                range: true
+                refId: A
+            - refId: B
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 14400
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - A
+                      reducer:
+                        type: max
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: classic_conditions
+          dashboardUid: UWRH8TRnz
+          panelId: 25
+          noDataState: OK
+          execErrState: OK
+          for: 5m
+          annotations:
+            __alertId__: "1095"
+            __dashboardUid__: UWRH8TRnz
+            __panelId__: "25"
+          labels:
+            app: permittering-journalføring
+            env: prod-gcp
+            rule_uid: f86afd1c-aadc-436b-9c42-06e957afc7af
+            severity: critical
+          isPaused: false
+        - uid: bg65ja1g7oge8c
+          title: Consumer lag alert
+          condition: D
+          data:
+            - refId: B
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                exemplar: true
+                expr: kafka_consumergroup_group_topic_sum_lag{topic="fager.notifikasjon",group!~"null|statistikk.*|skedulert-utgaatt-1|skedulert-utgatt-model-builder|skedulert-paaminnelse-1|replay-validator|manuelt-vedlikehold-.*|.*rebuild.*"}
+                instant: false
+                interval: ""
+                intervalMs: 200
+                legendFormat: '{{group}}'
+                maxDataPoints: 1500
+                range: true
+                refId: B
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params: []
+                      reducer:
+                        params: []
+                        type: avg
+                      type: query
+                datasource:
+                    name: Expression
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: max
+                refId: C
+                type: reduce
+            - refId: D
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 1000
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params: []
+                      reducer:
+                        params: []
+                        type: avg
+                      type: query
+                datasource:
+                    name: Expression
+                    type: __expr__
+                    uid: __expr__
+                expression: C
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: D
+                type: threshold
+          dashboardUid: xnzUwSuGz
+          panelId: 54
+          noDataState: OK
+          execErrState: OK
+          for: 1h
+          annotations:
+            __alertId__: "834"
+            __dashboardUid__: xnzUwSuGz
+            __panelId__: "54"
+            summary: Det har vært consumer lag i prod-gcp i en lengre periode på {{ $labels.group }}
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            env: prod-gcp
+            rule_uid: b26d9de8-2bcb-49ee-8491-837d5a6d9c76
+            severity: critical
+          isPaused: false
+        - uid: cg65jawh989ogd
+          title: Consumer lag nærmesteleder
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 3600
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                exemplar: true
+                expr: kafka_consumergroup_group_topic_sum_lag{topic="teamsykmelding.syfo-narmesteleder-leesah",group="notifikasjon-bruker-api-narmesteleder-model-builder"}
+                instant: false
+                interval: ""
+                intervalMs: 15000
+                legendFormat: 99%-percentil
+                maxDataPoints: 43200
+                range: true
+                refId: A
+            - refId: B
+              relativeTimeRange:
+                from: 3600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - B
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: B
+                type: reduce
+            - refId: C
+              relativeTimeRange:
+                from: 3600
+                to: 0
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 100
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          dashboardUid: cLhBLJVVk
+          panelId: 98
+          noDataState: OK
+          execErrState: OK
+          for: 1h
+          annotations:
+            __dashboardUid__: cLhBLJVVk
+            __panelId__: "98"
+            summary: Det har vært consumer lag i prod-gcp i en lengre periode på {{group}} @ {{topic}}
+          labels:
+            __contacts__: '"Slack #team-fager-alerts"'
+            env: prod-gcp
+            severity: critical
+          isPaused: false
+        - uid: bg65jc3ecgqv4b
+          title: CrashLoopBackoff
+          condition: B
+          data:
+            - refId: CrashLoopBackoff
+              relativeTimeRange:
+                from: 1800
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: |-
+                    max by (namespace, pod, container) (
+                        kube_pod_container_status_waiting_reason{
+                            reason="CrashLoopBackOff",
+                            namespace=~"fager|permittering-og-nedbemmanning"
+                        }
+                    )
+                instant: true
+                interval: ""
+                intervalMs: 30000
+                legendFormat: '{{container}} CrashLoopBackOff '
+                maxDataPoints: 43200
+                range: false
+                refId: CrashLoopBackoff
+            - refId: OOMKilled
+              relativeTimeRange:
+                from: 1800
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: |-
+                    kube_pod_container_status_last_terminated_reason{
+                        reason="OOMKilled",
+                        namespace=~"fager|permittering-og-nedbemmanning"
+                    }
+                    * on (namespace, pod, container) group_left
+                    sum by (namespace, pod, container) (
+                        increase(kube_pod_container_status_restarts_total{namespace=~"fager|permittering-og-nedbemmanning"}[10m])
+                    )
+                instant: true
+                interval: ""
+                intervalMs: 30000
+                legendFormat: '{{container}} OOMKIlled '
+                maxDataPoints: 43200
+                range: false
+                refId: OOMKilled
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params: []
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: CrashLoopBackoff
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: A
+                type: reduce
+            - refId: B
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params: []
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: threshold
+          dashboardUid: UWRH8TRnz
+          panelId: 22
+          noDataState: OK
+          execErrState: OK
+          for: 15m
+          keepFiringFor: 2m
+          annotations:
+            __dashboardUid__: UWRH8TRnz
+            __panelId__: "22"
+            description: 'Container {{ $labels.container }} in pod {{ $labels.pod }} (namespace {{ $labels.namespace }}) is in CrashLoopBackOff. Check pod logs and recent events: kubectl -n {{ $labels.namespace }} logs {{ $labels.pod }} -c {{ $labels.container }} --previous'
+            summary: 'CrashLoopBackOff: {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }})'
+          isPaused: false
+          notification_settings:
+            receiver: 'Slack #team-fager-alerts'
+        - uid: dg65jdcunwnwgb
+          title: pod restarts
+          condition: A
+          data:
+            - refId: fager-waiting
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                adhocFilters: []
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: sum(increase(kube_pod_container_status_restarts_total{namespace="fager"}[5m])) by (container)
+                instant: false
+                interval: ""
+                intervalMs: 30000
+                legendFormat: '{{container}}'
+                maxDataPoints: 43200
+                range: true
+                refId: fager-waiting
+            - refId: arbeidsgiver-waiting
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                adhocFilters: []
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: sum(increase(kube_pod_container_status_restarts_total{namespace="arbeidsgiver", container="altinn-rettigheter-proxy"}[5m])) by (container)
+                instant: false
+                interval: ""
+                intervalMs: 30000
+                legendFormat: '{{container}}'
+                maxDataPoints: 43200
+                range: true
+                refId: arbeidsgiver-waiting
+            - refId: permittering-waiting
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                adhocFilters: []
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: sum(increase(kube_pod_container_status_restarts_total{namespace="permittering-og-nedbemanning"}[5m])) by (container)
+                instant: false
+                interval: ""
+                intervalMs: 30000
+                legendFormat: '{{container}}'
+                maxDataPoints: 43200
+                range: true
+                refId: permittering-waiting
+            - refId: A
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                            - 0
+                        type: gt
+                      operator:
+                        type: when
+                      query:
+                        params:
+                            - fager-waiting
+                      reducer:
+                        params: []
+                        type: max
+                      type: query
+                    - evaluator:
+                        params:
+                            - 0
+                            - 0
+                        type: gt
+                      operator:
+                        type: or
+                      query:
+                        params:
+                            - arbeidsgiver-waiting
+                      reducer:
+                        params: []
+                        type: max
+                      type: query
+                    - evaluator:
+                        params:
+                            - 0
+                            - 0
+                        type: gt
+                      operator:
+                        type: or
+                      query:
+                        params:
+                            - permittering-waiting
+                      reducer:
+                        params: []
+                        type: max
+                      type: query
+                datasource:
+                    name: Expression
+                    type: __expr__
+                    uid: __expr__
+                expression: ""
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: A
+                type: classic_conditions
+          dashboardUid: UWRH8TRnz
+          panelId: 28
+          noDataState: KeepLast
+          execErrState: KeepLast
+          for: 10m
+          annotations:
+            __dashboardUid__: UWRH8TRnz
+            __panelId__: "28"
+            summary: en pod er blitt restartet mange ganger i prod-gcp
+          labels:
+            env: prod-gcp
+            severity: critical
+            team: fager
+          isPaused: true
+          notification_settings:
+            receiver: 'Slack #team-fager-alerts'
+        - uid: dg65jft4k9q0wf
+          title: BFF HTTP 4xx & 5xx (utenom 401) (% av totalt)
+          condition: C
+          data:
+            - refId: B
+              relativeTimeRange:
+                from: 172800
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                adhocFilters: []
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: |
+                    100 * (
+                      sum by (app, route) (
+                        rate(
+                          http_request_duration_seconds_count{
+                            namespace=~"fager|permittering-og-nedbemmaning",
+                            method!="HEAD",
+                            code=~"4..|5..",
+                            code!="401",
+                            route!="/min-side-arbeidsgiver/arbeidsgiver-arbeidsforhold-api"
+                          }[15m]
+                        )
+                      )
+                      /
+                      sum by (app, route) (
+                        rate(
+                          http_request_duration_seconds_count{
+                            namespace=~"fager|permittering-og-nedbemmaning",
+                            method!="HEAD"
+                          }[15m]
+                        )
+                      )
+                    )
+                    unless
+                    (
+                      sum by (app, route) (
+                        rate(
+                          http_request_duration_seconds_count{
+                            namespace=~"fager|permittering-og-nedbemmaning",
+                            method!="HEAD"
+                          }[15m]
+                        )
+                      ) < 0.1
+                    )
+                instant: true
+                interval: ""
+                intervalMs: 30000
+                legendFormat: ""
+                maxDataPoints: 43200
+                range: false
+                refId: B
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 5
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          dashboardUid: UWRH8TRnz
+          panelId: 31
+          noDataState: OK
+          execErrState: OK
+          for: 5m
+          annotations:
+            __dashboardUid__: UWRH8TRnz
+            __panelId__: "31"
+            summary: BFF http feil overstiger grenseverdi i {{ $labels.app }} for route {{ $labels.route }}
+          isPaused: false
+          notification_settings:
+            receiver: 'Slack #team-fager-alerts'
+        - uid: bg65ji4snbwg0f
+          title: Frontend errors
+          condition: C
+          data:
+            - refId: A
+              queryType: instant
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: PEA2100DC89AE9FE2
+              model:
+                datasource:
+                    type: loki
+                    uid: PEA2100DC89AE9FE2
+                editorMode: code
+                expr: |4-
+                     sum by (app_name, message) (
+                       count_over_time(
+                         {app_name=~"min-side-arbeidsgiver|permittering|ekspertbistand-frontend", kind=~"log|exception"}
+                           |= "#FARO"
+                           | logfmt level, message, value
+                           | kind="exception" or level="error"
+                           | label_format message="{{ or .value .message }}"
+                         [5m]
+                       )
+                     )
+                instant: true
+                intervalMs: 1000
+                maxDataPoints: 43200
+                queryType: instant
+                range: false
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          dashboardUid: UWRH8TRnz
+          panelId: 29
+          noDataState: OK
+          execErrState: OK
+          for: 5m
+          annotations:
+            __dashboardUid__: UWRH8TRnz
+            __panelId__: "29"
+            summary: '{{ $labels.app_name }}: {{ $labels.message }}'
+          isPaused: false
+          notification_settings:
+            receiver: 'Slack #team-fager-alerts'
+        - uid: cg65jjgaqbegwf
+          title: Consumer lag
+          condition: B
+          data:
+            - refId: sum_lag
+              relativeTimeRange:
+                from: 86400
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                exemplar: true
+                expr: kafka_consumergroup_group_topic_sum_lag{group=~"fager\\.ekspertbistand\\..*"}
+                instant: false
+                interval: ""
+                intervalMs: 30000
+                legendFormat: '{{group}} {{topic}}'
+                maxDataPoints: 43200
+                range: true
+                refId: sum_lag
+            - refId: A
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params: []
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params: []
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: sum_lag
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: A
+                type: reduce
+            - refId: B
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 100
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - B
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: threshold
+          dashboardUid: 86598cf5-b58b-4055-9574-b956e5acf4f4
+          panelId: 51
+          noDataState: NoData
+          execErrState: Error
+          for: 5m
+          annotations:
+            __dashboardUid__: 86598cf5-b58b-4055-9574-b956e5acf4f4
+            __panelId__: "51"
+            summary: Det har vært consumer lag i prod-gcp i en lengre periode på {{ $labels.group }}
+          isPaused: false
+          notification_settings:
+            receiver: 'Slack #team-fager-alerts'
+        - uid: cg65jki9a835sf
+          title: log errors
+          condition: B
+          data:
+            - refId: C
+              queryType: instant
+              relativeTimeRange:
+                from: 60
+                to: 0
+              datasourceUid: PEA2100DC89AE9FE2
+              model:
+                datasource:
+                    type: loki
+                    uid: PEA2100DC89AE9FE2
+                editorMode: code
+                expr: |-
+                    sum by (message, service_name, k8s_cluster_name) (
+                      count_over_time(
+                        {service_namespace=~"fager|permittering-og-nedbemanning"}
+                          | k8s_container_name!~"texas|cloudsql-proxy"
+                          | json
+                          | __error__=""
+                          | level="ERROR"
+                          | label_format message="{{.message}}"
+                        [1m]
+                      )
+                    )
+                instant: true
+                intervalMs: 1000
+                legendFormat: ""
+                maxDataPoints: 43200
+                queryType: instant
+                range: false
+                refId: C
+            - refId: B
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - B
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: C
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: threshold
+          dashboardUid: UWRH8TRnz
+          panelId: 30
+          noDataState: OK
+          execErrState: OK
+          annotations:
+            __dashboardUid__: UWRH8TRnz
+            __panelId__: "30"
+            summary: "{{ $labels.k8s_cluster_name }} {{ $labels.service_name }}: {{ $labels.message }}\n \nse logs: https://grafana.nav.cloud.nais.io/a/grafana-lokiexplore-app/explore/service/{{ $labels.service_name }}/logs?from=now-1d&to=now&var-ds=PEA2100DC89AE9FE2&var-filters=service_name%7C%3D%7C{{ $labels.service_name }}&patterns=%5B%5D&var-fields=&var-levels=detected_level%7C%3D%7Cerror&var-metadata=&var-patterns=&var-lineFilterV2=&var-lineFilters=&timezone=browser&var-lineFormat=&var-jsonFields=&var-all-fields=&urlColumns=%5B%5D&visualizationType=%22json%22&displayedFields=%5B%5D&userDisplayedFields=false&sortOrder=%22Descending%22&wrapLogMessage=true&prettifyLogMessage=false"
+          isPaused: false
+          notification_settings:
+            receiver: 'Slack #team-fager-alerts'
+

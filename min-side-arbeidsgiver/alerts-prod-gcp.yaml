@@ -1,0 +1,40 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: min-side-arbeidsgiver-alerts
+  namespace: fager
+  labels:
+    team: fager
+spec:
+  groups:
+    - name: min-side-arbeidsgiver-alerts
+      rules:
+        - alert: HttpFeilMinSideArbeidsgiverApi
+          expr: |
+            round(
+              sum by (method, code) (
+                increase(http_request_duration_seconds_count{
+                  k8s_cluster_name="prod",
+                  app="min-side-arbeidsgiver",
+                  route="/min-side-arbeidsgiver/api",
+                  code!="200", code!="204", code!="401", code!="502", code!="503", code!="504"
+                }[3m])
+              )
+            ) > 50
+          for: 10m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "Min side arbeidsgiver-backend returnerer uvanlig mange feilkoder i prod ({{ $labels.method }} {{ $labels.code }}). Sjekk loggene."
+            dashboard_url: "https://grafana.nav.cloud.nais.io/a/grafana-lokiexplore-app/explore/service_name/min-side-arbeidsgiver-api/logs?from=now-15m&to=now"
+
+        - alert: MetrikkMangler
+          expr: absent(http_request_duration_seconds_count{k8s_cluster_name="prod", app="min-side-arbeidsgiver"})
+          for: 30m
+          labels:
+            namespace: fager
+            severity: warning
+            metrikk: http_request_duration_seconds_count
+          annotations:
+            summary: "Metrikken http_request_duration_seconds_count for min-side-arbeidsgiver finnes ikke i prod-gcp. HttpFeilMinSideArbeidsgiverApi kan ikke fyre."

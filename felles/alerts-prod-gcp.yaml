@@ -1,0 +1,101 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: felles-alerts
+  namespace: fager
+  labels:
+    team: fager
+spec:
+  groups:
+    - name: felles-alerts
+      rules:
+        - alert: Ingress4xxFager
+          expr: |
+            (
+              100 * (
+                sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy=~"fager_svc_.*", code="4xx"}[3m]))
+                /
+                sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy=~"fager_svc_.*"}[3m]))
+              ) > 25
+            )
+            and
+            sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy=~"fager_svc_.*"}[3m])) > 0.1
+          for: 5m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "Over 25 % av kallene til {{ $labels.proxy }} via ingress gir HTTP 4xx."
+
+        - alert: Ingress5xxFager
+          expr: |
+            100 * (
+              sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy=~"fager_svc_.*", code="5xx"}[3m]))
+              /
+              sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy=~"fager_svc_.*"}[3m]))
+            ) > 5
+          for: 5m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "HTTP 5xx via ingress over grenseverdi i {{ $labels.proxy }}"
+
+        - alert: OOMKilled
+          expr: |
+            kube_pod_container_status_last_terminated_reason{k8s_cluster_name="prod", reason="OOMKilled", namespace=~"fager|permittering-og-nedbemanning"}
+            * on (namespace, pod, container) group_left
+            sum by (namespace, pod, container) (
+              increase(kube_pod_container_status_restarts_total{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning"}[10m])
+            ) > 0
+          for: 5m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "OOMKilled restart loop: {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }})"
+            consequence: "Containeren {{ $labels.container }} er OOMKilled og restartet {{ $value }} ganger de siste 10 minuttene."
+            action: "Øk minnegrensen eller let etter en minnelekkasje."
+
+        - alert: CrashLoopBackOff
+          expr: |
+            max by (namespace, pod, container) (
+              kube_pod_container_status_waiting_reason{k8s_cluster_name="prod", reason="CrashLoopBackOff", namespace=~"fager|permittering-og-nedbemanning"}
+            ) > 0
+          for: 15m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "CrashLoopBackOff: {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }})"
+            action: "Sjekk loggene og events for poden: `kubectl -n {{ $labels.namespace }} logs {{ $labels.pod }} -c {{ $labels.container }} --previous`"
+
+        - alert: IngenTilgjengeligeReplicas
+          expr: |
+            sum by (deployment) (
+              kube_deployment_status_replicas_available{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning"}
+            ) < 1
+          for: 5m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "Ingen tilgjengelige replicas for {{ $labels.deployment }}"
+
+        - alert: BffHttpFeil
+          expr: |
+            (
+              100 * (
+                sum by (app, route) (rate(http_request_duration_seconds_count{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning", method!="HEAD", code=~"4..|5..", code!="401", route!="/min-side-arbeidsgiver/arbeidsgiver-arbeidsforhold-api"}[15m]))
+                /
+                sum by (app, route) (rate(http_request_duration_seconds_count{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning", method!="HEAD"}[15m]))
+              )
+              unless
+              sum by (app, route) (rate(http_request_duration_seconds_count{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning", method!="HEAD"}[15m])) < 0.1
+            ) > 5
+          for: 5m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "BFF http feil overstiger grenseverdi i {{ $labels.app }} for route {{ $labels.route }}"

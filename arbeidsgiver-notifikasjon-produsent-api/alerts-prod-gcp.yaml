@@ -1,0 +1,194 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: arbeidsgiver-notifikasjon-produsent-api-alerts
+  namespace: fager
+  labels:
+    team: fager
+spec:
+  groups:
+    - name: arbeidsgiver-notifikasjon-produsent-api-alerts
+      rules:
+        - alert: TregSqlSporring
+          expr: |
+            max by (app, sql) (
+              database_execution_seconds{
+                k8s_cluster_name="prod",
+                app!~"notifikasjon-statistikk|notifikasjon-dataprodukt",
+                quantile="0.99",
+                sql!~".*refresh_ekstern_varsel_kontaktinfo_to_delete|.*delete_ekstern_varsel_kontaktinfo"
+              }
+            ) > 2.5
+          for: 30m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "Treg SQL-spørring {{ $labels.app }} {{ $labels.sql }}"
+
+        - alert: AltinnFeilIBrukerApi
+          expr: |
+            sum(increase(graphql_bruker_altinn_error_total{k8s_cluster_name="prod", namespace="fager", app="notifikasjon-bruker-api"}[5m])) > 5
+            and on()
+            sum(increase(graphql_bruker_altinn_success_total{k8s_cluster_name="prod", namespace="fager", app="notifikasjon-bruker-api"}[5m])) > 100
+          for: 5m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "Bruker-api har fått mer enn 5 feil fra Altinn på 5 minutter, med over 100 kall i samme periode."
+
+        - alert: KafkaRetriesPerPartisjon
+          expr: |
+            kafka_consumer_retries_per_partition{k8s_cluster_name="prod", app=~"notifikasjon-.*"} > 2
+          for: 20m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "Retries på en partisjon i prod overstiger grenseverdi ({{ $labels.app }})"
+
+        - alert: ConsumerLagNotifikasjon
+          expr: |
+            kafka_consumergroup_group_topic_sum_lag{
+              k8s_cluster_name="prod",
+              topic="fager.notifikasjon",
+              group!~"null|statistikk.*|skedulert-utgaatt-1|skedulert-utgatt-model-builder|skedulert-paaminnelse-1|replay-validator|manuelt-vedlikehold-.*|.*rebuild.*"
+            } > 1000
+          for: 1h
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "Det har vært consumer lag i prod-gcp i en lengre periode på {{ $labels.group }}"
+
+        - alert: ConsumerLagNarmesteleder
+          expr: |
+            kafka_consumergroup_group_topic_sum_lag{
+              k8s_cluster_name="prod",
+              topic="teamsykmelding.syfo-narmesteleder-leesah",
+              group="notifikasjon-bruker-api-narmesteleder-model-builder"
+            } > 100
+          for: 1h
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "Det har vært consumer lag i prod-gcp i en lengre periode på {{ $labels.group }} @ {{ $labels.topic }}"
+
+        - alert: EmergencyBrakeEksternVarsling
+          expr: |
+            max(processing_emergency_break{k8s_cluster_name="prod"}) > 0
+          for: 5m
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "Emergency brake for ekstern varsling (SMS og e-post) er aktivert."
+            consequence: "SMS og e-post sendes ikke."
+            action: >-
+              Appen har oppdaget noe uventet, for eksempel en tom database. Finn ut hvorfor bremsen ble
+              aktivert, og sjekk at appen ikke sender gamle varsler på nytt før du skrur den av.
+
+        - alert: JobbkoEksternVarslingTommesSakte
+          expr: |
+            min_over_time(max by (namespace, app) (jobqueue_size{k8s_cluster_name="prod"})[3h:1m]) > 1000
+            and on(namespace, app)
+            deriv(max by (namespace, app) (jobqueue_size{k8s_cluster_name="prod"})[1h:1m]) > -0.01
+          for: 2h
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "Jobbkø for ekstern varsling er stor og tømmes for sakte"
+            consequence: "Jobbkøen har vært over 1000 jobber de siste 3 timene og reduseres med mindre enn 36 jobber per time."
+
+        - alert: IngenSakerHentet
+          expr: |
+            sum(increase(saker_hentet_total{k8s_cluster_name="prod"}[5m])) < 1
+          for: 2d
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: ":rotating_light: :rotating_light: INGEN HAR SETT SAKER PÅ 48 TIMER"
+
+        - alert: IngenNotifikasjonerHentet
+          expr: |
+            sum(increase(notifikasjoner_hentet_total{k8s_cluster_name="prod"}[5m])) < 1
+          for: 2d
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: ":rotating_light: :rotating_light: INGEN HAR SETT NOTIFIKASJONER PÅ 48 TIMER"
+
+        - alert: MetrikkMangler
+          expr: absent(database_execution_seconds{k8s_cluster_name="prod"})
+          for: 30m
+          labels:
+            namespace: fager
+            severity: warning
+            metrikk: database_execution_seconds
+          annotations:
+            summary: "Metrikken database_execution_seconds finnes ikke i prod-gcp. TregSqlSporring kan ikke fyre."
+
+        - alert: MetrikkMangler
+          expr: absent(graphql_bruker_altinn_success_total{k8s_cluster_name="prod"})
+          for: 30m
+          labels:
+            namespace: fager
+            severity: warning
+            metrikk: graphql_bruker_altinn_success_total
+          annotations:
+            summary: "Metrikken graphql_bruker_altinn_success_total finnes ikke i prod-gcp. AltinnFeilIBrukerApi kan ikke fyre."
+
+        - alert: MetrikkMangler
+          expr: absent(kafka_consumer_retries_per_partition{k8s_cluster_name="prod"})
+          for: 30m
+          labels:
+            namespace: fager
+            severity: warning
+            metrikk: kafka_consumer_retries_per_partition
+          annotations:
+            summary: "Metrikken kafka_consumer_retries_per_partition finnes ikke i prod-gcp. KafkaRetriesPerPartisjon kan ikke fyre."
+
+        - alert: MetrikkMangler
+          expr: absent(processing_emergency_break{k8s_cluster_name="prod"})
+          for: 30m
+          labels:
+            namespace: fager
+            severity: warning
+            metrikk: processing_emergency_break
+          annotations:
+            summary: "Metrikken processing_emergency_break finnes ikke i prod-gcp. EmergencyBrakeEksternVarsling kan ikke fyre."
+
+        - alert: MetrikkMangler
+          expr: absent(jobqueue_size{k8s_cluster_name="prod"})
+          for: 30m
+          labels:
+            namespace: fager
+            severity: warning
+            metrikk: jobqueue_size
+          annotations:
+            summary: "Metrikken jobqueue_size finnes ikke i prod-gcp. JobbkoEksternVarslingTommesSakte kan ikke fyre."
+
+        - alert: MetrikkMangler
+          expr: absent(saker_hentet_total{k8s_cluster_name="prod"})
+          for: 30m
+          labels:
+            namespace: fager
+            severity: warning
+            metrikk: saker_hentet_total
+          annotations:
+            summary: "Metrikken saker_hentet_total finnes ikke i prod-gcp. IngenSakerHentet kan ikke fyre."
+
+        - alert: MetrikkMangler
+          expr: absent(notifikasjoner_hentet_total{k8s_cluster_name="prod"})
+          for: 30m
+          labels:
+            namespace: fager
+            severity: warning
+            metrikk: notifikasjoner_hentet_total
+          annotations:
+            summary: "Metrikken notifikasjoner_hentet_total finnes ikke i prod-gcp. IngenNotifikasjonerHentet kan ikke fyre."
