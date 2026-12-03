@@ -1,0 +1,31 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: felles-alerts
+  namespace: fager
+  labels:
+    team: fager
+spec:
+  groups:
+    - name: felles-alerts
+      rules:
+        - alert: LoggFeil
+          expr: |
+            sum by (namespace, app, k8s_cluster_name) (
+              increase(logback_events_total{k8s_cluster_name="dev", namespace=~"fager|permittering-og-nedbemanning", level="error"}[5m])
+            ) > 0
+          labels:
+            namespace: fager
+            severity: warning
+          annotations:
+            summary: "{{ $labels.k8s_cluster_name }} {{ $labels.namespace }}: {{ $labels.app }}\n\nse logs: https://grafana.nav.cloud.nais.io/a/grafana-lokiexplore-app/explore/service/{{ $labels.app }}/logs?from=now-60m&to=now&var-ds=PEA2100DC89AE9FE2&var-filters=service_name%7C%3D%7C{{ $labels.app }}&var-filters=k8s_cluster_name%7C%3D%7C{{ $labels.k8s_cluster_name }}&patterns=%5B%5D&var-fields=&var-levels=&var-metadata=&var-patterns=&var-lineFilterV2=&var-lineFilters=&timezone=browser&var-lineFormat=&var-jsonFields=&var-all-fields=&urlColumns=%5B%5D&visualizationType=%22logs%22&displayedFields=%5B%5D&userDisplayedFields=false&sortOrder=%22Descending%22&wrapLogMessage=true&prettifyLogMessage=false"
+
+        - alert: MetrikkMangler
+          expr: absent(logback_events_total{k8s_cluster_name="dev", namespace="fager"})
+          for: 30m
+          labels:
+            namespace: fager
+            severity: warning
+            metrikk: logback_events_total
+          annotations:
+            summary: "Metrikken logback_events_total finnes ikke for fager i dev-gcp. LoggFeil kan ikke fyre."

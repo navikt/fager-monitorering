@@ -99,3 +99,41 @@ spec:
             severity: critical
           annotations:
             summary: "BFF http feil overstiger grenseverdi i {{ $labels.app }} for route {{ $labels.route }}"
+
+        - alert: LoggFeil
+          expr: |
+            sum by (namespace, app, k8s_cluster_name) (
+              increase(logback_events_total{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning", level="error"}[5m])
+            ) > 0
+          labels:
+            namespace: fager
+            severity: critical
+          annotations:
+            summary: "{{ $labels.k8s_cluster_name }} {{ $labels.namespace }}: {{ $labels.app }}\n\nse logs: https://grafana.nav.cloud.nais.io/a/grafana-lokiexplore-app/explore/service/{{ $labels.app }}/logs?from=now-60m&to=now&var-ds=PEA2100DC89AE9FE2&var-filters=service_name%7C%3D%7C{{ $labels.app }}&var-filters=k8s_cluster_name%7C%3D%7C{{ $labels.k8s_cluster_name }}&patterns=%5B%5D&var-fields=&var-levels=&var-metadata=&var-patterns=&var-lineFilterV2=&var-lineFilters=&timezone=browser&var-lineFormat=&var-jsonFields=&var-all-fields=&urlColumns=%5B%5D&visualizationType=%22logs%22&displayedFields=%5B%5D&userDisplayedFields=false&sortOrder=%22Descending%22&wrapLogMessage=true&prettifyLogMessage=false"
+
+        - alert: ManglendeDeploy
+          expr: |
+            time() - max by (namespace, deployment) (
+              label_replace(
+                kube_replicaset_created{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning"},
+                "deployment", "$1", "replicaset", "(.+)-[a-z0-9]+"
+              )
+            ) > 691200
+          for: 15m
+          labels:
+            namespace: fager
+            severity: warning
+          annotations:
+            summary: "{{ $labels.deployment }} har ikke blitt deployet på {{ humanizeDuration $value }}"
+            action: "Sjekk at nattlig bygg og deploy kjører, og at imaget får nye sikkerhetsoppdateringer. Grensen er 8 dager."
+            dashboard_url: "https://console.nav.cloud.nais.io/team/{{ $labels.namespace }}/prod-gcp/app/{{ $labels.deployment }}"
+
+        - alert: MetrikkMangler
+          expr: absent(logback_events_total{k8s_cluster_name="prod", namespace="fager"})
+          for: 30m
+          labels:
+            namespace: fager
+            severity: warning
+            metrikk: logback_events_total
+          annotations:
+            summary: "Metrikken logback_events_total finnes ikke for fager i prod-gcp. LoggFeil kan ikke fyre."

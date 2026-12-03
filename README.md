@@ -110,7 +110,8 @@ Alertmanager slår dem sammen til ett varsel.
 
 Ta bare med metrikker som alltid finnes, som gauges og tellere som registreres ved oppstart. En
 feilteller som først dukker opp ved første feil, vil gi `MetrikkMangler` hele tiden.
-Plattformmetrikker som `kube_*` og `haproxy_*` trenger ingen `MetrikkMangler`.
+Plattformmetrikker som `kube_*` og `haproxy_*` trenger ingen `MetrikkMangler`. Det gjelder også
+spanmetrics (`traces_spanmetrics_*`), som bare finnes når appen får trafikk.
 
 ## Ingress
 
@@ -163,7 +164,11 @@ Nais har ikke dokumentert Loki-regler som kode. Disse to ligger derfor fortsatt 
 `fager`:
 
 - «Frontend errors» varsler om feil og exceptions som Faro rapporterer fra frontendene.
-- «log errors» varsler om logglinjer med nivå `ERROR` i `fager` og `permittering-og-nedbemanning`.
+- «log errors» varsler om logglinjer med nivå `ERROR` i `fager` og `permittering-og-nedbemanning`,
+  med feilmeldingen.
+
+`LoggFeil` i `felles/` varsler om de samme feilene ut fra `logback_events_total`, i både prod og
+dev. Den sier hvilken app som logget feil, men ikke hva feilen var.
 
 ## Lenker
 

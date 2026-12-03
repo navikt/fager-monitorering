@@ -20,14 +20,18 @@ gangen er beskrevet i
 Nais anbefalte i Slack (sitert på kortet) å legge alerts som `PrometheusRule` og å fange opp
 metrikker som forsvinner med `absent()`.
 
-`alerts_export.yml` er en eksport av alle Grafana-alertene våre. Den har 27 regler i én gruppe
+`alerts_export.yml` er en eksport av alle Grafana-alertene våre. Den har 31 regler i én gruppe
 (`folder: fager`, intervall 5m):
 
-- 23 regler leser Prometheus i `prod-gcp` (datasource `000000021`).
+- 26 regler leser Prometheus i `prod-gcp` (datasource `000000021`).
 - 1 regel leser Prometheus i `dev-gcp` (datasource `000000020`).
 - 2 regler leser Loki (datasource `PEA2100DC89AE9FE2`): «Frontend errors» og «log errors».
+- 2 regler leser spanmetrics fra Nais APM (datasource `PA58DA793C7250F1B`): «Error rate above 5%» for
+  `ekspertbistand-frontend` og `min-side-arbeidsgiver`.
 - «SQL-spørringer 99% alert» ligger inne to ganger, med likt innhold.
 - «pod restarts» er satt på pause (`isPaused: true`).
+- «log errors (prometheus datasource)», «Missing new deployment» og de to APM-alertene lå i
+  papirkurven i Grafana, og kom med i en ny eksport.
 - Nesten alle har `noDataState: OK`. Forsvinner metrikken, går alerten til OK og ingen får vite
   det. Det er samme feilmodus som i postmortem. En PromQL-regel oppfører seg likt: et tomt resultat
   fyrer ikke.
@@ -200,7 +204,6 @@ App-til-repo er funnet med kodesøk i `navikt` (nais-manifest og metrikknavn).
 | økning notifikasjoner hentet | `arbeidsgiver-notifikasjon-produsent-api` | prod | `IngenNotifikasjonerHentet` | `for: 2d` |
 | Consumer lag dev alert | `arbeidsgiver-notifikasjon-produsent-api` | dev | `ConsumerLagNotifikasjon` | `severity: warning`, `> 100`, `for: 2h` |
 | Consumer lag alert b9626c34-… (`min-side-arbeidsgiver-*`) | `min-side-arbeidsgiver-api` | prod | `ConsumerLagMinSideArbeidsgiver` | `> 100`, `for: 1h` |
-| logginslagg på error nivå | `min-side-arbeidsgiver-api` | prod | `ErrorLoggMinSideArbeidsgiverApi` | `> 0` over 15m |
 | http requests, 4- og 500 feil | `min-side-arbeidsgiver` | prod | `HttpFeilMinSideArbeidsgiverApi` | Metrikken har `app="min-side-arbeidsgiver"`. Fra BFF-en (avklaring 4) |
 | Journalføring av permitteringsmelding | `permitteringsskjema-api` | prod | `JournalforingPermitteringForsinket` | `> 14400` (4 timer) |
 | HTTP 4xx / 5xx via ingress, ledd for `permittering` | `permittering` | prod | `Ingress4xxPermittering`, `Ingress5xxPermittering` | 4xx-vinduet er 12h som i dag |
@@ -210,6 +213,11 @@ App-til-repo er funnet med kodesøk i `navikt` (nais-manifest og metrikknavn).
 | CrashLoopBackoff | `felles` | prod | `CrashLoopBackOff` | Namespace rettet. `for: 15m` |
 | Deployments | `felles` | prod | `IngenTilgjengeligeReplicas` | Namespace rettet |
 | BFF HTTP 4xx & 5xx (utenom 401) | `felles` | prod | `BffHttpFeil` | Namespace rettet |
+| logginslagg på error nivå, og log errors (prometheus datasource) | `felles` | prod | `LoggFeil` | `logback_events_total{level="error"}` per app i begge namespace, `> 0` over 5m. Erstatter alerten som bare gjaldt `min-side-arbeidsgiver-api` |
+| Ny, tilsvarende log errors (prometheus datasource) | `felles` | dev | `LoggFeil` | Som i prod, men `severity: warning` |
+| Missing new deployment | `felles` | prod | `ManglendeDeploy` | Siste ReplicaSet eldre enn 8 dager, `for: 15m`. `description` blir `action` og `dashboard_url` |
+| Error rate above 5% – ekspertbistand-frontend | `ekspertbistand` | prod | `FeilrateEkspertbistandFrontend` | Spanmetrics, `> 0.05` og over 0,1 kall i sekundet, `for: 5m` |
+| Error rate above 5% – min-side-arbeidsgiver | `min-side-arbeidsgiver` | prod | `FeilrateMinSideArbeidsgiver` | Spanmetrics, `> 0.05`, `for: 5m` |
 
 Flyttes ikke: «pod restarts» (pause), «Frontend errors» og «log errors» (Loki), «Maskinporten-token»
 og «Suspekte kall siste døgn» (arkiverte repoer).
@@ -221,12 +229,16 @@ og «Suspekte kall siste døgn» (arkiverte repoer).
 | Mappe | Metrikker |
 |---|---|
 | `arbeidsgiver-notifikasjon-produsent-api` | `database_execution_seconds`, `graphql_bruker_altinn_success_total`, `kafka_consumer_retries_per_partition`, `processing_emergency_break`, `jobqueue_size`, `saker_hentet_total`, `notifikasjoner_hentet_total` |
-| `min-side-arbeidsgiver-api` | `logback_events_total{app="min-side-arbeidsgiver-api"}` |
+| `felles` | `logback_events_total{namespace="fager"}`, i både prod og dev |
 | `min-side-arbeidsgiver` | `http_request_duration_seconds_count{app="min-side-arbeidsgiver"}` |
 | `permitteringsskjema-api` | `permitteringsskjema_journalforing_oldest_seconds` |
 | `ekspertbistand` | `kafka_consumergroup_group_topic_sum_lag{group=~"fager\\.ekspertbistand\\..*"}` |
 
 Hver `absent()` er en egen regel, så Slack-meldingen sier hvilken metrikk som mangler.
+
+Spanmetrics (`traces_spanmetrics_calls_total`) får ingen `absent()`. Seriene for
+`ekspertbistand-frontend` manglet i 71 % av 5-minuttersvinduene siste uke, fordi de bare finnes når
+appen får trafikk.
 
 ### 4. Workflow
 

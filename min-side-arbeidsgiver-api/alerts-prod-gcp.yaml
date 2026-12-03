@@ -22,24 +22,3 @@ spec:
             severity: critical
           annotations:
             summary: "Det har vært consumer lag i en lengre periode på {{ $labels.group }}"
-
-        - alert: ErrorLoggMinSideArbeidsgiverApi
-          expr: |
-            sum(increase(logback_events_total{k8s_cluster_name="prod", app="min-side-arbeidsgiver-api", level="error"}[15m])) > 0
-          for: 5m
-          labels:
-            namespace: fager
-            severity: critical
-          annotations:
-            summary: "Det har blitt logget en feil i min-side-arbeidsgiver-api i prod-gcp. Sjekk loggene."
-            dashboard_url: "https://grafana.nav.cloud.nais.io/a/grafana-lokiexplore-app/explore/service_name/min-side-arbeidsgiver-api/logs?from=now-1h&to=now&var-levels=detected_level%7C%3D%7Cerror"
-
-        - alert: MetrikkMangler
-          expr: absent(logback_events_total{k8s_cluster_name="prod", app="min-side-arbeidsgiver-api"})
-          for: 30m
-          labels:
-            namespace: fager
-            severity: warning
-            metrikk: logback_events_total
-          annotations:
-            summary: "Metrikken logback_events_total for min-side-arbeidsgiver-api finnes ikke i prod-gcp. ErrorLoggMinSideArbeidsgiverApi kan ikke fyre."
