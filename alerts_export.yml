@@ -2238,4 +2238,284 @@ groups:
           isPaused: false
           notification_settings:
             receiver: 'Slack #team-fager-alerts'
+        - uid: ag65vfvax78jkc
+          title: log errors (prometheus datasource)
+          condition: B
+          data:
+            - refId: C
+              relativeTimeRange:
+                from: 172800
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: |-
+                    sum by (namespace, app, k8s_cluster_name) (
+                        increase(logback_events_total{namespace=~"fager|permittering-og-nedbemanning", level="error"}[5m])
+                    )
+                instant: true
+                interval: ""
+                intervalMs: 30000
+                legendFormat: __auto
+                maxDataPoints: 43200
+                range: false
+                refId: C
+            - refId: B
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - B
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: C
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: threshold
+          dashboardUid: UWRH8TRnz
+          panelId: 32
+          noDataState: NoData
+          execErrState: Error
+          annotations:
+            __dashboardUid__: UWRH8TRnz
+            __panelId__: "32"
+            summary: |-
+                {{ $labels.k8s_cluster_name }} {{ $labels.namespace }}: {{ $labels.app }}
 
+                se logs: https://grafana.nav.cloud.nais.io/a/grafana-lokiexplore-app/explore/service/{{ $labels.app }}/logs?from=now-60m&to=now&var-ds=PEA2100DC89AE9FE2&var-filters=service_name%7C%3D%7C{{ $labels.app }}&patterns=%5B%5D&var-fields=&var-levels=&var-metadata=&var-patterns=&var-lineFilterV2=&var-lineFilters=&timezone=browser&var-lineFormat=&var-jsonFields=&var-all-fields=&urlColumns=%5B%5D&visualizationType=%22logs%22&displayedFields=%5B%5D&userDisplayedFields=false&sortOrder=%22Descending%22&wrapLogMessage=true&prettifyLogMessage=false
+          isPaused: false
+          notification_settings:
+            receiver: 'Slack #team-fager-alerts'
+        - uid: bg65vic2a64u8b
+          title: Error rate above 5% – ekspertbistand-frontend (prod)
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: PA58DA793C7250F1B
+              model:
+                editorMode: code
+                expr: |-
+                    (
+                      sum(rate(traces_spanmetrics_calls_total{service_name="ekspertbistand-frontend", service_namespace="fager", k8s_cluster_name="prod", span_kind="SPAN_KIND_SERVER", status_code="STATUS_CODE_ERROR"}[5m]))
+                      /
+                      sum(rate(traces_spanmetrics_calls_total{service_name="ekspertbistand-frontend", service_namespace="fager", k8s_cluster_name="prod", span_kind="SPAN_KIND_SERVER"}[5m]))
+                    )
+                    and
+                    sum(rate(traces_spanmetrics_calls_total{service_name="ekspertbistand-frontend", service_namespace="fager", k8s_cluster_name="prod", span_kind="SPAN_KIND_SERVER"}[5m])) > 0.1
+                instant: false
+                intervalMs: 1000
+                maxDataPoints: 43200
+                range: true
+                refId: A
+            - refId: B
+              datasourceUid: __expr__
+              model:
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: B
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0.05
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: Error
+          for: 5m
+          annotations:
+            nais_apm_url: /a/nais-apm-app/services/fager/ekspertbistand-frontend?environment=prod
+            summary: More than 5% of requests to ekspertbistand-frontend are failing (5m window)
+          labels:
+            env: prod-gcp
+            namespace: fager
+            service: ekspertbistand-frontend
+            severity: warning
+            source: nais-apm
+            team: fager
+          isPaused: false
+          notification_settings:
+            receiver: 'Slack #team-fager-alerts'
+        - uid: dg65vjxtbnpj4a
+          title: Missing new deployment
+          condition: B
+          data:
+            - refId: deploys
+              relativeTimeRange:
+                from: 604800
+                to: 0
+              datasourceUid: "000000021"
+              model:
+                datasource:
+                    type: prometheus
+                    uid: "000000021"
+                editorMode: code
+                expr: |
+                    time() - max by (namespace, deployment) (
+                       label_replace(
+                         kube_replicaset_created{namespace=~"fager|permittering-og-nedbemanning"},
+                         "deployment", "$1", "replicaset", "(.+)-[a-z0-9]+"
+                       )
+                     )
+                instant: true
+                interval: 1h
+                intervalMs: 3.6e+06
+                legendFormat: '{{deployment}}'
+                maxDataPoints: 43200
+                range: false
+                refId: deploys
+            - refId: B
+              queryType: expression
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 691200
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - B
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: deploys
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: B
+                type: threshold
+          dashboardUid: UWRH8TRnz
+          panelId: 33
+          noDataState: OK
+          execErrState: OK
+          for: 15m
+          annotations:
+            __dashboardUid__: UWRH8TRnz
+            __panelId__: "33"
+            description: |-
+                Siste utrulling av {{ $labels.deployment }} i {{ $labels.namespace }} (prod-gcp) var for {{ humanizeDuration $values.A.Value }} siden. Grensen er 8 dager.
+                 Sjekk at nattlig bygg/deploy kjører, og at imaget får nye sikkerhetsoppdateringer.
+                 Nais Console: https://console.nav.cloud.nais.io/team/{{ $labels.namespace }}/prod-gcp/app/{{ $labels.deployment }}
+            summary: '{{ $labels.deployment }} har ikke blitt deployet på {{ humanizeDuration $values.A.Value }}'
+          isPaused: false
+          notification_settings:
+            receiver: 'Slack #team-fager-alerts'
+        - uid: dg65vo1rbauioc
+          title: Error rate above 5% – min-side-arbeidsgiver (prod)
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: PA58DA793C7250F1B
+              model:
+                expr: sum(rate(traces_spanmetrics_calls_total{service_name="min-side-arbeidsgiver", service_namespace="fager", k8s_cluster_name="prod", status_code="STATUS_CODE_ERROR"}[5m])) / sum(rate(traces_spanmetrics_calls_total{service_name="min-side-arbeidsgiver", service_namespace="fager", k8s_cluster_name="prod"}[5m]))
+                instant: false
+                intervalMs: 1000
+                maxDataPoints: 43200
+                range: true
+                refId: A
+            - refId: B
+              datasourceUid: __expr__
+              model:
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                reducer: last
+                refId: B
+                type: reduce
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0.05
+                        type: gt
+                      operator:
+                        type: and
+                      query:
+                        params:
+                            - C
+                      reducer:
+                        params: []
+                        type: last
+                      type: query
+                datasource:
+                    type: __expr__
+                    uid: __expr__
+                expression: B
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: Error
+          for: 5m
+          annotations:
+            nais_apm_url: /a/nais-apm-app/services/fager/min-side-arbeidsgiver?environment=prod
+            summary: More than 5% of requests to min-side-arbeidsgiver are failing (5m window)
+          labels:
+            env: prod-gcp
+            namespace: fager
+            service: min-side-arbeidsgiver
+            severity: warning
+            source: nais-apm
+            team: fager
+          isPaused: false
+          notification_settings:
+            receiver: 'Slack #team-fager-alerts'
