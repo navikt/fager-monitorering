@@ -12,6 +12,7 @@ spec:
         - alert: ConsumerLagMinSideArbeidsgiver
           expr: |
             kafka_consumergroup_group_topic_sum_lag{
+              k8s_cluster_name="prod",
               topic=~"teamsykmelding.syfo-narmesteleder-leesah|teamsykmelding.syfo-sendt-sykmelding|arbeidsgiver.tiltak-refusjon-endret-status|pia.sykefravarsstatistikk-.*|fager.ekstern-varsling-status",
               group=~"min-side-arbeidsgiver-narmesteleder-model-builder-1|min-side-arbeidsgiver-sykmelding-1|min-side-arbeidsgiver-1|min-side-arbeidsgiver-sf.*|min-side-arbeidsgiver-varsling-status-1"
             } > 100
@@ -24,7 +25,7 @@ spec:
 
         - alert: ErrorLoggMinSideArbeidsgiverApi
           expr: |
-            sum(increase(logback_events_total{app="min-side-arbeidsgiver-api", level="error"}[15m])) > 0
+            sum(increase(logback_events_total{k8s_cluster_name="prod", app="min-side-arbeidsgiver-api", level="error"}[15m])) > 0
           for: 5m
           labels:
             namespace: fager
@@ -34,7 +35,7 @@ spec:
             dashboard_url: "https://grafana.nav.cloud.nais.io/a/grafana-lokiexplore-app/explore/service_name/min-side-arbeidsgiver-api/logs?from=now-1h&to=now&var-levels=detected_level%7C%3D%7Cerror"
 
         - alert: MetrikkMangler
-          expr: absent(logback_events_total{app="min-side-arbeidsgiver-api"})
+          expr: absent(logback_events_total{k8s_cluster_name="prod", app="min-side-arbeidsgiver-api"})
           for: 30m
           labels:
             namespace: fager

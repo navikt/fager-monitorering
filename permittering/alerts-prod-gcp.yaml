@@ -12,27 +12,27 @@ spec:
         - alert: Ingress4xxPermittering
           expr: |
             100 * (
-              sum by (service) (rate(nginx_ingress_controller_requests{status=~"^4\\d[023456789]", status!="499", namespace="permittering-og-nedbemanning", service="permittering"}[12h]))
+              sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy="permittering-og-nedbemanning_svc_permittering_http", code="4xx"}[12h]))
               /
-              sum by (service) (rate(nginx_ingress_controller_requests{namespace="permittering-og-nedbemanning", service="permittering"}[12h]))
+              sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy="permittering-og-nedbemanning_svc_permittering_http"}[12h]))
             ) > 25
           for: 5m
           labels:
             namespace: fager
             severity: critical
           annotations:
-            summary: "Over 25 % av kallene til {{ $labels.service }} via ingress har gitt HTTP 4xx (utenom 401 og 499) siste 12 timer."
+            summary: "Over 25 % av kallene til permittering via ingress har gitt HTTP 4xx siste 12 timer."
 
         - alert: Ingress5xxPermittering
           expr: |
             100 * (
-              sum by (service) (rate(nginx_ingress_controller_requests{status=~"^5\\d\\d", namespace="permittering-og-nedbemanning", service="permittering"}[3m]))
+              sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy="permittering-og-nedbemanning_svc_permittering_http", code="5xx"}[3m]))
               /
-              sum by (service) (rate(nginx_ingress_controller_requests{namespace="permittering-og-nedbemanning", service="permittering"}[3m]))
+              sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy="permittering-og-nedbemanning_svc_permittering_http"}[3m]))
             ) > 5
           for: 5m
           labels:
             namespace: fager
             severity: critical
           annotations:
-            summary: "HTTP 5xx via ingress over grenseverdi i {{ $labels.service }}"
+            summary: "HTTP 5xx via ingress over grenseverdi i permittering"

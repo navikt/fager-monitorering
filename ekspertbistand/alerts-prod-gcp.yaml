@@ -11,7 +11,7 @@ spec:
       rules:
         - alert: ConsumerLagEkspertbistand
           expr: |
-            kafka_consumergroup_group_topic_sum_lag{group=~"fager\\.ekspertbistand\\..*"} > 100
+            kafka_consumergroup_group_topic_sum_lag{k8s_cluster_name="prod", group=~"fager\\.ekspertbistand\\..*"} > 100
           for: 5m
           labels:
             namespace: fager
@@ -20,7 +20,7 @@ spec:
             summary: "Det har vært consumer lag i prod-gcp i en lengre periode på {{ $labels.group }}"
 
         - alert: MetrikkMangler
-          expr: absent(kafka_consumergroup_group_topic_sum_lag{group=~"fager\\.ekspertbistand\\..*"})
+          expr: absent(kafka_consumergroup_group_topic_sum_lag{k8s_cluster_name="prod", group=~"fager\\.ekspertbistand\\..*"})
           for: 30m
           labels:
             namespace: fager

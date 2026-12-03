@@ -11,7 +11,7 @@ spec:
       rules:
         - alert: JournalforingPermitteringForsinket
           expr: |
-            max(permitteringsskjema_journalforing_oldest_seconds) > 14400
+            max(permitteringsskjema_journalforing_oldest_seconds{k8s_cluster_name="prod"}) > 14400
           for: 5m
           labels:
             namespace: fager
@@ -20,7 +20,7 @@ spec:
             summary: "Den eldste permitteringsmeldingen har ventet på journalføring i over 4 timer."
 
         - alert: MetrikkMangler
-          expr: absent(permitteringsskjema_journalforing_oldest_seconds)
+          expr: absent(permitteringsskjema_journalforing_oldest_seconds{k8s_cluster_name="prod"})
           for: 30m
           labels:
             namespace: fager

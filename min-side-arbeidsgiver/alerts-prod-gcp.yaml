@@ -14,6 +14,7 @@ spec:
             round(
               sum by (method, code) (
                 increase(http_request_duration_seconds_count{
+                  k8s_cluster_name="prod",
                   app="min-side-arbeidsgiver",
                   route="/min-side-arbeidsgiver/api",
                   code!="200", code!="204", code!="401", code!="502", code!="503", code!="504"
@@ -29,7 +30,7 @@ spec:
             dashboard_url: "https://grafana.nav.cloud.nais.io/a/grafana-lokiexplore-app/explore/service_name/min-side-arbeidsgiver-api/logs?from=now-15m&to=now"
 
         - alert: MetrikkMangler
-          expr: absent(http_request_duration_seconds_count{app="min-side-arbeidsgiver"})
+          expr: absent(http_request_duration_seconds_count{k8s_cluster_name="prod", app="min-side-arbeidsgiver"})
           for: 30m
           labels:
             namespace: fager

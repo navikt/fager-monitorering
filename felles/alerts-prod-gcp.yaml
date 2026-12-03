@@ -11,38 +11,42 @@ spec:
       rules:
         - alert: Ingress4xxFager
           expr: |
-            100 * (
-              sum by (service) (rate(nginx_ingress_controller_requests{status=~"^4\\d[023456789]", status!="499", namespace="fager"}[3m]))
-              /
-              sum by (service) (rate(nginx_ingress_controller_requests{namespace="fager"}[3m]))
-            ) > 25
+            (
+              100 * (
+                sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy=~"fager_svc_.*", code="4xx"}[3m]))
+                /
+                sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy=~"fager_svc_.*"}[3m]))
+              ) > 25
+            )
+            and
+            sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy=~"fager_svc_.*"}[3m])) > 0.1
           for: 5m
           labels:
             namespace: fager
             severity: critical
           annotations:
-            summary: "Over 25 % av kallene til {{ $labels.service }} via ingress gir HTTP 4xx (utenom 401 og 499)."
+            summary: "Over 25 % av kallene til {{ $labels.proxy }} via ingress gir HTTP 4xx."
 
         - alert: Ingress5xxFager
           expr: |
             100 * (
-              sum by (service) (rate(nginx_ingress_controller_requests{status=~"^5\\d\\d", namespace="fager"}[3m]))
+              sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy=~"fager_svc_.*", code="5xx"}[3m]))
               /
-              sum by (service) (rate(nginx_ingress_controller_requests{namespace="fager"}[3m]))
+              sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy=~"fager_svc_.*"}[3m]))
             ) > 5
           for: 5m
           labels:
             namespace: fager
             severity: critical
           annotations:
-            summary: "HTTP 5xx via ingress over grenseverdi i {{ $labels.service }}"
+            summary: "HTTP 5xx via ingress over grenseverdi i {{ $labels.proxy }}"
 
         - alert: OOMKilled
           expr: |
-            kube_pod_container_status_last_terminated_reason{reason="OOMKilled", namespace=~"fager|permittering-og-nedbemanning"}
+            kube_pod_container_status_last_terminated_reason{k8s_cluster_name="prod", reason="OOMKilled", namespace=~"fager|permittering-og-nedbemanning"}
             * on (namespace, pod, container) group_left
             sum by (namespace, pod, container) (
-              increase(kube_pod_container_status_restarts_total{namespace=~"fager|permittering-og-nedbemanning"}[10m])
+              increase(kube_pod_container_status_restarts_total{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning"}[10m])
             ) > 0
           for: 5m
           labels:
@@ -56,7 +60,7 @@ spec:
         - alert: CrashLoopBackOff
           expr: |
             max by (namespace, pod, container) (
-              kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff", namespace=~"fager|permittering-og-nedbemanning"}
+              kube_pod_container_status_waiting_reason{k8s_cluster_name="prod", reason="CrashLoopBackOff", namespace=~"fager|permittering-og-nedbemanning"}
             ) > 0
           for: 15m
           labels:
@@ -69,7 +73,7 @@ spec:
         - alert: IngenTilgjengeligeReplicas
           expr: |
             sum by (deployment) (
-              kube_deployment_status_replicas_available{namespace=~"fager|permittering-og-nedbemanning"}
+              kube_deployment_status_replicas_available{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning"}
             ) < 1
           for: 5m
           labels:
@@ -82,12 +86,12 @@ spec:
           expr: |
             (
               100 * (
-                sum by (app, route) (rate(http_request_duration_seconds_count{namespace=~"fager|permittering-og-nedbemanning", method!="HEAD", code=~"4..|5..", code!="401", route!="/min-side-arbeidsgiver/arbeidsgiver-arbeidsforhold-api"}[15m]))
+                sum by (app, route) (rate(http_request_duration_seconds_count{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning", method!="HEAD", code=~"4..|5..", code!="401", route!="/min-side-arbeidsgiver/arbeidsgiver-arbeidsforhold-api"}[15m]))
                 /
-                sum by (app, route) (rate(http_request_duration_seconds_count{namespace=~"fager|permittering-og-nedbemanning", method!="HEAD"}[15m]))
+                sum by (app, route) (rate(http_request_duration_seconds_count{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning", method!="HEAD"}[15m]))
               )
               unless
-              sum by (app, route) (rate(http_request_duration_seconds_count{namespace=~"fager|permittering-og-nedbemanning", method!="HEAD"}[15m])) < 0.1
+              sum by (app, route) (rate(http_request_duration_seconds_count{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning", method!="HEAD"}[15m])) < 0.1
             ) > 5
           for: 5m
           labels:

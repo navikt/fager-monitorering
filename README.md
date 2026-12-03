@@ -25,10 +25,10 @@ Hver fil er én `PrometheusRule` som heter `<mappe>-alerts`, med én gruppe med 
 ## Legg til en alert
 
 1. Finn mappa for repoet appen ligger i. Finnes den ikke, lag den.
-2. Test uttrykket i [Grafana Explore](https://grafana.nav.cloud.nais.io/explore) mot Prometheus i
-   riktig cluster. Sjekk at det gir et resultat i dag. Et uttrykk som aldri gir resultat, fyrer
-   aldri.
-3. Legg regelen i `alerts-<cluster>.yaml`. Lag fila fra malen under hvis den ikke finnes.
+2. Test uttrykket i [Grafana Explore](https://grafana.nav.cloud.nais.io/explore) mot Mimir. Sjekk
+   at det gir et resultat i dag. Et uttrykk som aldri gir resultat, fyrer aldri.
+3. Legg regelen i `alerts-<cluster>.yaml`. Lag fila fra malen under hvis den ikke finnes. Hver
+   selektor i uttrykket må ha `k8s_cluster_name` (se under).
 4. Bruker regelen en metrikk som appen selv eksponerer, legg til en `MetrikkMangler`-regel for den
    (se under).
 5. Åpne en PR. Workflowen sjekker syntaksen. Merge til `main` deployer.
@@ -49,7 +49,7 @@ spec:
       rules:
         - alert: NavnPaAlerten
           expr: |
-            <PromQL som gir resultat når noe er galt>
+            min_metrikk{k8s_cluster_name="prod", app="min-app"} > 100
           for: 5m
           labels:
             namespace: fager
@@ -71,6 +71,15 @@ Disse annotasjonene vises i Slack-meldingen. Bare `summary` er påkrevd:
 | `runbook_url` | Lenke til en runbook |
 | `dashboard_url` | Lenke til dashboard eller logger |
 
+### Filtrer på cluster
+
+Mimir har data fra alle cluster i samme tenant. En regel uten filter ser både dev og prod. Da
+summerer `sum()` begge clusterne, og `absent()` fyrer ikke når metrikken mangler i prod så lenge
+den finnes i dev. Bruk `k8s_cluster_name="prod"` i `alerts-prod-gcp.yaml` og
+`k8s_cluster_name="dev"` i `alerts-dev-gcp.yaml`, på hver selektor.
+
+### Namespace
+
 Alle regler ligger i namespacet `fager`, også de for permittering. Uttrykket kan likevel spørre mot
 et annet namespace, for eksempel `namespace="permittering-og-nedbemanning"`. Labels fra uttrykket
 kan brukes som `{{ $labels.<navn> }}` i annotasjonene. `namespace: fager` på regelen bestemmer hvor
@@ -86,7 +95,7 @@ Derfor har hver mappe en `MetrikkMangler`-regel per metrikk som appen eksponerer
 
 ```yaml
         - alert: MetrikkMangler
-          expr: absent(saker_hentet_total)
+          expr: absent(saker_hentet_total{k8s_cluster_name="prod"})
           for: 30m
           labels:
             namespace: fager
@@ -101,7 +110,14 @@ Alertmanager slår dem sammen til ett varsel.
 
 Ta bare med metrikker som alltid finnes, som gauges og tellere som registreres ved oppstart. En
 feilteller som først dukker opp ved første feil, vil gi `MetrikkMangler` hele tiden.
-Plattformmetrikker som `kube_*` og `nginx_*` trenger ingen `MetrikkMangler`.
+Plattformmetrikker som `kube_*` og `haproxy_*` trenger ingen `MetrikkMangler`.
+
+## Ingress
+
+Nais bruker HAProxy som ingress-controller. `haproxy_backend_http_responses_total` har labelen
+`proxy="<namespace>_svc_<service>_<port>"`, for eksempel `fager_svc_min-side-arbeidsgiver_http`.
+`code` er bare statusklassen (`2xx`, `4xx`, `5xx`), så du kan ikke skille ut 401 eller 499.
+`Ingress4xxFager` krever derfor minst 0,1 kall i sekundet, ellers fyrer den på enkeltkall om natta.
 
 ## Deploy
 

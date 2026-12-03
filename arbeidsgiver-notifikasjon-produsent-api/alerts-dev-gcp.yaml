@@ -12,6 +12,7 @@ spec:
         - alert: ConsumerLagNotifikasjon
           expr: |
             kafka_consumergroup_group_topic_sum_lag{
+              k8s_cluster_name="dev",
               topic="fager.notifikasjon",
               group!~"null|statistikk.*|skedulert-utgaatt-1|skedulert-utgatt-model-builder|skedulert-paaminnelse.*|replay-validator|manuelt-vedlikehold-.*|.*rebuild.*"
             } > 100

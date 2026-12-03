@@ -13,6 +13,7 @@ spec:
           expr: |
             max by (app, sql) (
               database_execution_seconds{
+                k8s_cluster_name="prod",
                 app!~"notifikasjon-statistikk|notifikasjon-dataprodukt",
                 quantile="0.99",
                 sql!~".*refresh_ekstern_varsel_kontaktinfo_to_delete|.*delete_ekstern_varsel_kontaktinfo"
@@ -27,9 +28,9 @@ spec:
 
         - alert: AltinnFeilIBrukerApi
           expr: |
-            sum(increase(graphql_bruker_altinn_error_total{namespace="fager", app="notifikasjon-bruker-api"}[5m])) > 5
+            sum(increase(graphql_bruker_altinn_error_total{k8s_cluster_name="prod", namespace="fager", app="notifikasjon-bruker-api"}[5m])) > 5
             and on()
-            sum(increase(graphql_bruker_altinn_success_total{namespace="fager", app="notifikasjon-bruker-api"}[5m])) > 100
+            sum(increase(graphql_bruker_altinn_success_total{k8s_cluster_name="prod", namespace="fager", app="notifikasjon-bruker-api"}[5m])) > 100
           for: 5m
           labels:
             namespace: fager
@@ -39,7 +40,7 @@ spec:
 
         - alert: KafkaRetriesPerPartisjon
           expr: |
-            kafka_consumer_retries_per_partition{app=~"notifikasjon-.*"} > 2
+            kafka_consumer_retries_per_partition{k8s_cluster_name="prod", app=~"notifikasjon-.*"} > 2
           for: 20m
           labels:
             namespace: fager
@@ -50,6 +51,7 @@ spec:
         - alert: ConsumerLagNotifikasjon
           expr: |
             kafka_consumergroup_group_topic_sum_lag{
+              k8s_cluster_name="prod",
               topic="fager.notifikasjon",
               group!~"null|statistikk.*|skedulert-utgaatt-1|skedulert-utgatt-model-builder|skedulert-paaminnelse-1|replay-validator|manuelt-vedlikehold-.*|.*rebuild.*"
             } > 1000
@@ -63,6 +65,7 @@ spec:
         - alert: ConsumerLagNarmesteleder
           expr: |
             kafka_consumergroup_group_topic_sum_lag{
+              k8s_cluster_name="prod",
               topic="teamsykmelding.syfo-narmesteleder-leesah",
               group="notifikasjon-bruker-api-narmesteleder-model-builder"
             } > 100
@@ -75,7 +78,7 @@ spec:
 
         - alert: EmergencyBrakeEksternVarsling
           expr: |
-            max(processing_emergency_break) > 0
+            max(processing_emergency_break{k8s_cluster_name="prod"}) > 0
           for: 5m
           labels:
             namespace: fager
@@ -89,9 +92,9 @@ spec:
 
         - alert: JobbkoEksternVarslingTommesSakte
           expr: |
-            min_over_time(max by (namespace, app) (jobqueue_size)[3h:1m]) > 1000
+            min_over_time(max by (namespace, app) (jobqueue_size{k8s_cluster_name="prod"})[3h:1m]) > 1000
             and on(namespace, app)
-            deriv(max by (namespace, app) (jobqueue_size)[1h:1m]) > -0.01
+            deriv(max by (namespace, app) (jobqueue_size{k8s_cluster_name="prod"})[1h:1m]) > -0.01
           for: 2h
           labels:
             namespace: fager
@@ -102,7 +105,7 @@ spec:
 
         - alert: IngenSakerHentet
           expr: |
-            sum(increase(saker_hentet_total[5m])) < 1
+            sum(increase(saker_hentet_total{k8s_cluster_name="prod"}[5m])) < 1
           for: 2d
           labels:
             namespace: fager
@@ -112,7 +115,7 @@ spec:
 
         - alert: IngenNotifikasjonerHentet
           expr: |
-            sum(increase(notifikasjoner_hentet_total[5m])) < 1
+            sum(increase(notifikasjoner_hentet_total{k8s_cluster_name="prod"}[5m])) < 1
           for: 2d
           labels:
             namespace: fager
@@ -121,7 +124,7 @@ spec:
             summary: ":rotating_light: :rotating_light: INGEN HAR SETT NOTIFIKASJONER PÅ 48 TIMER"
 
         - alert: MetrikkMangler
-          expr: absent(database_execution_seconds)
+          expr: absent(database_execution_seconds{k8s_cluster_name="prod"})
           for: 30m
           labels:
             namespace: fager
@@ -131,7 +134,7 @@ spec:
             summary: "Metrikken database_execution_seconds finnes ikke i prod-gcp. TregSqlSporring kan ikke fyre."
 
         - alert: MetrikkMangler
-          expr: absent(graphql_bruker_altinn_success_total)
+          expr: absent(graphql_bruker_altinn_success_total{k8s_cluster_name="prod"})
           for: 30m
           labels:
             namespace: fager
@@ -141,7 +144,7 @@ spec:
             summary: "Metrikken graphql_bruker_altinn_success_total finnes ikke i prod-gcp. AltinnFeilIBrukerApi kan ikke fyre."
 
         - alert: MetrikkMangler
-          expr: absent(kafka_consumer_retries_per_partition)
+          expr: absent(kafka_consumer_retries_per_partition{k8s_cluster_name="prod"})
           for: 30m
           labels:
             namespace: fager
@@ -151,7 +154,7 @@ spec:
             summary: "Metrikken kafka_consumer_retries_per_partition finnes ikke i prod-gcp. KafkaRetriesPerPartisjon kan ikke fyre."
 
         - alert: MetrikkMangler
-          expr: absent(processing_emergency_break)
+          expr: absent(processing_emergency_break{k8s_cluster_name="prod"})
           for: 30m
           labels:
             namespace: fager
@@ -161,7 +164,7 @@ spec:
             summary: "Metrikken processing_emergency_break finnes ikke i prod-gcp. EmergencyBrakeEksternVarsling kan ikke fyre."
 
         - alert: MetrikkMangler
-          expr: absent(jobqueue_size)
+          expr: absent(jobqueue_size{k8s_cluster_name="prod"})
           for: 30m
           labels:
             namespace: fager
@@ -171,7 +174,7 @@ spec:
             summary: "Metrikken jobqueue_size finnes ikke i prod-gcp. JobbkoEksternVarslingTommesSakte kan ikke fyre."
 
         - alert: MetrikkMangler
-          expr: absent(saker_hentet_total)
+          expr: absent(saker_hentet_total{k8s_cluster_name="prod"})
           for: 30m
           labels:
             namespace: fager
@@ -181,7 +184,7 @@ spec:
             summary: "Metrikken saker_hentet_total finnes ikke i prod-gcp. IngenSakerHentet kan ikke fyre."
 
         - alert: MetrikkMangler
-          expr: absent(notifikasjoner_hentet_total)
+          expr: absent(notifikasjoner_hentet_total{k8s_cluster_name="prod"})
           for: 30m
           labels:
             namespace: fager
