@@ -240,7 +240,7 @@ Hver `absent()` er en egen regel, så Slack-meldingen sier hvilken metrikk som m
   PR-en før merge.
 - Jobbene `deploy-dev` og `deploy-prod` kjører bare på `main`, etter `lint`. Hver samler
   `*/alerts-dev-gcp.yaml` eller `*/alerts-prod-gcp.yaml` til en kommaseparert `RESOURCE` og kaller
-  `nais/deploy/actions/deploy` med `CLUSTER`. Jobben hoppes over hvis clusteret ikke har filer.
+  `nais/deploy/actions/deploy` med `CLUSTER`. Deploysteget hoppes over hvis clusteret ikke har filer.
 - Toppnivå `permissions: contents: read`. Deployjobbene hever til `id-token: write`.
   `timeout-minutes` på alle jobber. Alle actions pinnes til SHA, som i ekspertbistand.
 

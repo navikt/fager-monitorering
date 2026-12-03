@@ -42,14 +42,14 @@ jobs:
             prom/prometheus:v3.16.0@sha256:e04987641b57704f408e31f6373ba4138ecf27cb4a165d24aabb6c38fddd0f06 \
             check rules "${files[@]/#//rules/}"
 
-  resources:
+  deploy-dev:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     needs: lint
     if: github.ref == 'refs/heads/main'
-    outputs:
-      dev: ${{ steps.files.outputs.dev }}
-      prod: ${{ steps.files.outputs.prod }}
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -57,33 +57,19 @@ jobs:
       - id: files
         run: |
           shopt -s nullglob
-          for cluster in dev prod; do
-            files=(*/alerts-$cluster-gcp.yaml)
-            echo "$cluster=$(IFS=,; echo "${files[*]}")" >> "$GITHUB_OUTPUT"
-          done
-
-  deploy-dev:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs: resources
-    if: needs.resources.outputs.dev != ''
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
+          files=(*/alerts-dev-gcp.yaml)
+          echo "resource=$(IFS=,; echo "${files[*]}")" >> "$GITHUB_OUTPUT"
       - uses: nais/deploy/actions/deploy@427e29c94d911626a023a76f402f6dcae1f840b7 # v3
+        if: steps.files.outputs.resource != ''
         env:
           CLUSTER: dev-gcp
-          RESOURCE: ${{ needs.resources.outputs.dev }}
+          RESOURCE: ${{ steps.files.outputs.resource }}
 
   deploy-prod:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: resources
-    if: needs.resources.outputs.prod != ''
+    needs: lint
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: read
       id-token: write
@@ -91,7 +77,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - id: files
+        run: |
+          shopt -s nullglob
+          files=(*/alerts-prod-gcp.yaml)
+          echo "resource=$(IFS=,; echo "${files[*]}")" >> "$GITHUB_OUTPUT"
       - uses: nais/deploy/actions/deploy@427e29c94d911626a023a76f402f6dcae1f840b7 # v3
+        if: steps.files.outputs.resource != ''
         env:
           CLUSTER: prod-gcp
-          RESOURCE: ${{ needs.resources.outputs.prod }}
+          RESOURCE: ${{ steps.files.outputs.resource }}
