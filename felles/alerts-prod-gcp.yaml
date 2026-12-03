@@ -102,29 +102,31 @@ spec:
 
         - alert: LoggFeil
           expr: |
-            sum by (namespace, app) (
+            sum by (namespace, app, k8s_cluster_name) (
               increase(logback_events_total{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning", level="error"}[5m])
             ) > 0
           labels:
             namespace: fager
             severity: critical
           annotations:
-            summary: "prod-gcp {{ $labels.namespace }} {{ $labels.app }}: har logget feil\n \nse logs: https://grafana.nav.cloud.nais.io/a/grafana-lokiexplore-app/explore/service/{{ $labels.app }}/logs?from=now-1d&to=now&var-ds=PEA2100DC89AE9FE2&var-filters=service_name%7C%3D%7C{{ $labels.app }}&patterns=%5B%5D&var-fields=&var-levels=detected_level%7C%3D%7Cerror&var-metadata=&var-patterns=&var-lineFilterV2=&var-lineFilters=&timezone=browser&var-lineFormat=&var-jsonFields=&var-all-fields=&urlColumns=%5B%5D&visualizationType=%22json%22&displayedFields=%5B%5D&userDisplayedFields=false&sortOrder=%22Descending%22&wrapLogMessage=true&prettifyLogMessage=false"
+            summary: "{{ $labels.k8s_cluster_name }} {{ $labels.namespace }}: {{ $labels.app }}\n\nse logs: https://grafana.nav.cloud.nais.io/a/grafana-lokiexplore-app/explore/service/{{ $labels.app }}/logs?from=now-60m&to=now&var-ds=PEA2100DC89AE9FE2&var-filters=service_name%7C%3D%7C{{ $labels.app }}&patterns=%5B%5D&var-fields=&var-levels=&var-metadata=&var-patterns=&var-lineFilterV2=&var-lineFilters=&timezone=browser&var-lineFormat=&var-jsonFields=&var-all-fields=&urlColumns=%5B%5D&visualizationType=%22logs%22&displayedFields=%5B%5D&userDisplayedFields=false&sortOrder=%22Descending%22&wrapLogMessage=true&prettifyLogMessage=false"
 
-        - alert: AppDeployet
+        - alert: ManglendeDeploy
           expr: |
-            count by (namespace, deployment) (
+            time() - max by (namespace, deployment) (
               label_replace(
-                kube_replicaset_created{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning"} > (time() - 300),
+                kube_replicaset_created{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning"},
                 "deployment", "$1", "replicaset", "(.+)-[a-z0-9]+"
               )
-            )
+            ) > 691200
+          for: 15m
           labels:
             namespace: fager
-            severity: info
-            send_resolved: "false"
+            severity: warning
           annotations:
-            summary: "{{ $labels.deployment }} i {{ $labels.namespace }} er deployet til prod-gcp."
+            summary: "{{ $labels.deployment }} har ikke blitt deployet på {{ humanizeDuration $value }}"
+            action: "Sjekk at nattlig bygg og deploy kjører, og at imaget får nye sikkerhetsoppdateringer. Grensen er 8 dager."
+            dashboard_url: "https://console.nav.cloud.nais.io/team/{{ $labels.namespace }}/prod-gcp/app/{{ $labels.deployment }}"
 
         - alert: MetrikkMangler
           expr: absent(logback_events_total{k8s_cluster_name="prod", namespace="fager"})

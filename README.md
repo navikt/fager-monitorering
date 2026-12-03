@@ -110,7 +110,8 @@ Alertmanager slår dem sammen til ett varsel.
 
 Ta bare med metrikker som alltid finnes, som gauges og tellere som registreres ved oppstart. En
 feilteller som først dukker opp ved første feil, vil gi `MetrikkMangler` hele tiden.
-Plattformmetrikker som `kube_*` og `haproxy_*` trenger ingen `MetrikkMangler`.
+Plattformmetrikker som `kube_*` og `haproxy_*` trenger ingen `MetrikkMangler`. Det gjelder også
+spanmetrics (`traces_spanmetrics_*`), som bare finnes når appen får trafikk.
 
 ## Ingress
 

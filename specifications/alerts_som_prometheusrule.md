@@ -20,17 +20,18 @@ gangen er beskrevet i
 Nais anbefalte i Slack (sitert på kortet) å legge alerts som `PrometheusRule` og å fange opp
 metrikker som forsvinner med `absent()`.
 
-`alerts_export.yml` er en eksport av alle Grafana-alertene våre. Den har 27 regler i én gruppe
+`alerts_export.yml` er en eksport av alle Grafana-alertene våre. Den har 31 regler i én gruppe
 (`folder: fager`, intervall 5m):
 
-- 23 regler leser Prometheus i `prod-gcp` (datasource `000000021`).
+- 26 regler leser Prometheus i `prod-gcp` (datasource `000000021`).
 - 1 regel leser Prometheus i `dev-gcp` (datasource `000000020`).
 - 2 regler leser Loki (datasource `PEA2100DC89AE9FE2`): «Frontend errors» og «log errors».
+- 2 regler leser spanmetrics fra Nais APM (datasource `PA58DA793C7250F1B`): «Error rate above 5%» for
+  `ekspertbistand-frontend` og `min-side-arbeidsgiver`.
 - «SQL-spørringer 99% alert» ligger inne to ganger, med likt innhold.
 - «pod restarts» er satt på pause (`isPaused: true`).
-- To alerts mangler i eksporten: «log errors (prometheus datasource)» og «Deploys per app». Panelene
-  på dashboardet `UWRH8TRnz` har ikke lenger en alert koblet til seg. Vi lager dem på nytt ut fra
-  spørringen i panelet.
+- «log errors (prometheus datasource)», «Missing new deployment» og de to APM-alertene lå i
+  papirkurven i Grafana, og kom med i en ny eksport.
 - Nesten alle har `noDataState: OK`. Forsvinner metrikken, går alerten til OK og ingen får vite
   det. Det er samme feilmodus som i postmortem. En PromQL-regel oppfører seg likt: et tomt resultat
   fyrer ikke.
@@ -212,8 +213,10 @@ App-til-repo er funnet med kodesøk i `navikt` (nais-manifest og metrikknavn).
 | CrashLoopBackoff | `felles` | prod | `CrashLoopBackOff` | Namespace rettet. `for: 15m` |
 | Deployments | `felles` | prod | `IngenTilgjengeligeReplicas` | Namespace rettet |
 | BFF HTTP 4xx & 5xx (utenom 401) | `felles` | prod | `BffHttpFeil` | Namespace rettet |
-| logginslagg på error nivå, og panelet «log errors (prometheus datasource)» | `felles` | prod | `LoggFeil` | `logback_events_total{level="error"}` per app i begge namespace, `> 0` over 5m. Summary som Loki-alerten «log errors», uten meldingen. Erstatter alerten som bare gjaldt `min-side-arbeidsgiver-api` |
-| Panelet «Deploys per app» | `felles` | prod | `AppDeployet` | `kube_replicaset_created` nyere enn 5 minutter. `severity: info`, `send_resolved: "false"` |
+| logginslagg på error nivå, og log errors (prometheus datasource) | `felles` | prod | `LoggFeil` | `logback_events_total{level="error"}` per app i begge namespace, `> 0` over 5m. Erstatter alerten som bare gjaldt `min-side-arbeidsgiver-api` |
+| Missing new deployment | `felles` | prod | `ManglendeDeploy` | Siste ReplicaSet eldre enn 8 dager, `for: 15m`. `description` blir `action` og `dashboard_url` |
+| Error rate above 5% – ekspertbistand-frontend | `ekspertbistand` | prod | `FeilrateEkspertbistandFrontend` | Spanmetrics, `> 0.05` og over 0,1 kall i sekundet, `for: 5m` |
+| Error rate above 5% – min-side-arbeidsgiver | `min-side-arbeidsgiver` | prod | `FeilrateMinSideArbeidsgiver` | Spanmetrics, `> 0.05`, `for: 5m` |
 
 Flyttes ikke: «pod restarts» (pause), «Frontend errors» og «log errors» (Loki), «Maskinporten-token»
 og «Suspekte kall siste døgn» (arkiverte repoer).
@@ -231,6 +234,10 @@ og «Suspekte kall siste døgn» (arkiverte repoer).
 | `ekspertbistand` | `kafka_consumergroup_group_topic_sum_lag{group=~"fager\\.ekspertbistand\\..*"}` |
 
 Hver `absent()` er en egen regel, så Slack-meldingen sier hvilken metrikk som mangler.
+
+Spanmetrics (`traces_spanmetrics_calls_total`) får ingen `absent()`. Seriene for
+`ekspertbistand-frontend` manglet i 71 % av 5-minuttersvinduene siste uke, fordi de bare finnes når
+appen får trafikk.
 
 ### 4. Workflow
 

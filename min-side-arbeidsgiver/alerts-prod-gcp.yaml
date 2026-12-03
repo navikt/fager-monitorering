@@ -29,6 +29,20 @@ spec:
             summary: "Min side arbeidsgiver-backend returnerer uvanlig mange feilkoder i prod ({{ $labels.method }} {{ $labels.code }}). Sjekk loggene."
             dashboard_url: "https://grafana.nav.cloud.nais.io/a/grafana-lokiexplore-app/explore/service_name/min-side-arbeidsgiver-api/logs?from=now-15m&to=now"
 
+        - alert: FeilrateMinSideArbeidsgiver
+          expr: |
+            sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name="prod", service_namespace="fager", service_name="min-side-arbeidsgiver", status_code="STATUS_CODE_ERROR"}[5m]))
+            /
+            sum(rate(traces_spanmetrics_calls_total{k8s_cluster_name="prod", service_namespace="fager", service_name="min-side-arbeidsgiver"}[5m]))
+            > 0.05
+          for: 5m
+          labels:
+            namespace: fager
+            severity: warning
+          annotations:
+            summary: "Over 5 % av kallene til min-side-arbeidsgiver feiler (5 minutter)."
+            dashboard_url: "https://grafana.nav.cloud.nais.io/a/nais-apm-app/services/fager/min-side-arbeidsgiver?environment=prod"
+
         - alert: MetrikkMangler
           expr: absent(http_request_duration_seconds_count{k8s_cluster_name="prod", app="min-side-arbeidsgiver"})
           for: 30m
