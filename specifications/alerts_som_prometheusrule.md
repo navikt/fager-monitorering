@@ -214,6 +214,7 @@ App-til-repo er funnet med kodesøk i `navikt` (nais-manifest og metrikknavn).
 | Deployments | `felles` | prod | `IngenTilgjengeligeReplicas` | Namespace rettet |
 | BFF HTTP 4xx & 5xx (utenom 401) | `felles` | prod | `BffHttpFeil` | Namespace rettet |
 | logginslagg på error nivå, og log errors (prometheus datasource) | `felles` | prod | `LoggFeil` | `logback_events_total{level="error"}` per app i begge namespace, `> 0` over 5m. Erstatter alerten som bare gjaldt `min-side-arbeidsgiver-api` |
+| Ny, tilsvarende log errors (prometheus datasource) | `felles` | dev | `LoggFeil` | Som i prod, men `severity: warning` |
 | Missing new deployment | `felles` | prod | `ManglendeDeploy` | Siste ReplicaSet eldre enn 8 dager, `for: 15m`. `description` blir `action` og `dashboard_url` |
 | Error rate above 5% – ekspertbistand-frontend | `ekspertbistand` | prod | `FeilrateEkspertbistandFrontend` | Spanmetrics, `> 0.05` og over 0,1 kall i sekundet, `for: 5m` |
 | Error rate above 5% – min-side-arbeidsgiver | `min-side-arbeidsgiver` | prod | `FeilrateMinSideArbeidsgiver` | Spanmetrics, `> 0.05`, `for: 5m` |
@@ -228,7 +229,7 @@ og «Suspekte kall siste døgn» (arkiverte repoer).
 | Mappe | Metrikker |
 |---|---|
 | `arbeidsgiver-notifikasjon-produsent-api` | `database_execution_seconds`, `graphql_bruker_altinn_success_total`, `kafka_consumer_retries_per_partition`, `processing_emergency_break`, `jobqueue_size`, `saker_hentet_total`, `notifikasjoner_hentet_total` |
-| `felles` | `logback_events_total{namespace="fager"}` |
+| `felles` | `logback_events_total{namespace="fager"}`, i både prod og dev |
 | `min-side-arbeidsgiver` | `http_request_duration_seconds_count{app="min-side-arbeidsgiver"}` |
 | `permitteringsskjema-api` | `permitteringsskjema_journalforing_oldest_seconds` |
 | `ekspertbistand` | `kafka_consumergroup_group_topic_sum_lag{group=~"fager\\.ekspertbistand\\..*"}` |
