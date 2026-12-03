@@ -91,11 +91,11 @@ Disse er mine forslag og må bekreftes i review.
 - **Skrivefeilene i namespace rettes.** De fire reglene får `permittering-og-nedbemanning`. Det
   endrer oppførselen: reglene kan nå fyre for permittering, noe de ikke har gjort før.
 - **Ingressreglene deles per namespace.** Leddet for `fager` går i `felles/`, leddet for
-  `permittering` går i `permittering/`. Leddet for `arbeidsgiver` følger avgjørelsen om de arkiverte
-  repoene (se *Åpne spørsmål*).
+  `permittering` går i `permittering/`. Leddet for `arbeidsgiver` flyttes ikke, fordi appen ikke
+  kjører lenger.
 - **Ingen regler for arkiverte repoer.** «Maskinporten-token», «Suspekte kall siste døgn» og
   ingressleddet for `altinn-rettigheter-proxy` flyttes ikke. Strukturen skal speile aktive repoer.
-  Avhenger av svar på spørsmål 2.
+  Ingen av appene kjører, og teamet håndterer ikke lenger Maskinporten-token selv.
 - **«pod restarts» flyttes ikke.** Den er satt på pause, og OOMKilled og CrashLoopBackOff dekker
   restarter som betyr noe.
 - **Duplikatet av «SQL-spørringer 99% alert» blir én regel.**
@@ -118,7 +118,7 @@ Disse er mine forslag og må bekreftes i review.
   er aktive. Forkastet: å pause alt i Grafana før deploy. Da står vi uten varsling til workflowen
   har kjørt.
 - **Alerts som ikke er i bruk, slettes i Grafana.** Det gjelder duplikatet av «SQL-spørringer 99%
-  alert», «pod restarts» og alertene for arkiverte apper (avhenger av spørsmål 2). Vi sletter dem i
+  alert», «pod restarts» og alertene for arkiverte apper (se avklaring 2). Vi sletter dem i
   stedet for å pause dem, så det ikke ligger pausede alerts igjen som ingen vet om skal brukes.
 - **`alerts_export.yml` slettes når migreringen er ferdig.** De pausede alertene ligger i Grafana,
   og Git-historikken har fila.
@@ -190,7 +190,7 @@ App-til-repo er funnet med kodesøk i `navikt` (nais-manifest og metrikknavn).
 | Grafana-tittel | Mappe | Cluster | Alert | Merknad |
 |---|---|---|---|---|
 | SQL-spørringer 99% alert (2 stk.) | `arbeidsgiver-notifikasjon-produsent-api` | prod | `TregSqlSporring` | Duplikat fjernet. `> 2.5`, `for: 30m` |
-| Bruker-api rapportert altinn-feil i graphql (5min) | `arbeidsgiver-notifikasjon-produsent-api` | prod | `AltinnFeilIBrukerApi` | Se spørsmål 3 |
+| Bruker-api rapportert altinn-feil i graphql (5min) | `arbeidsgiver-notifikasjon-produsent-api` | prod | `AltinnFeilIBrukerApi` | Dagens logikk beholdes (avklaring 3) |
 | Retries per partition | `arbeidsgiver-notifikasjon-produsent-api` | prod | `KafkaRetriesPerPartisjon` | `> 2`, `for: 20m` |
 | Consumer lag alert (`fager.notifikasjon`) | `arbeidsgiver-notifikasjon-produsent-api` | prod | `ConsumerLagNotifikasjon` | `> 1000`, `for: 1h` |
 | Consumer lag nærmesteleder | `arbeidsgiver-notifikasjon-produsent-api` | prod | `ConsumerLagNarmesteleder` | `> 100`, `for: 1h` |
@@ -201,7 +201,7 @@ App-til-repo er funnet med kodesøk i `navikt` (nais-manifest og metrikknavn).
 | Consumer lag dev alert | `arbeidsgiver-notifikasjon-produsent-api` | dev | `ConsumerLagNotifikasjon` | `severity: warning`, `> 100`, `for: 2h` |
 | Consumer lag alert b9626c34-… (`min-side-arbeidsgiver-*`) | `min-side-arbeidsgiver-api` | prod | `ConsumerLagMinSideArbeidsgiver` | `> 100`, `for: 1h` |
 | logginslagg på error nivå | `min-side-arbeidsgiver-api` | prod | `ErrorLoggMinSideArbeidsgiverApi` | `> 0` over 15m |
-| http requests, 4- og 500 feil | `min-side-arbeidsgiver` | prod | `HttpFeilMinSideArbeidsgiverApi` | Metrikken har `app="min-side-arbeidsgiver"`. Se spørsmål 4 |
+| http requests, 4- og 500 feil | `min-side-arbeidsgiver` | prod | `HttpFeilMinSideArbeidsgiverApi` | Metrikken har `app="min-side-arbeidsgiver"`. Fra BFF-en (avklaring 4) |
 | Journalføring av permitteringsmelding | `permitteringsskjema-api` | prod | `JournalforingPermitteringForsinket` | `> 14400` (4 timer) |
 | HTTP 4xx / 5xx via ingress, ledd for `permittering` | `permittering` | prod | `Ingress4xxPermittering`, `Ingress5xxPermittering` | 4xx-vinduet er 12h som i dag |
 | Consumer lag (`fager.ekspertbistand.*`) | `ekspertbistand` | prod | `ConsumerLagEkspertbistand` | `> 100`, `for: 5m`. Grafana hadde `noDataState: NoData`, så gruppa får `absent()` |
@@ -255,8 +255,7 @@ Når alle mappene er deployet, går vi gjennom Grafana-alertene én for én:
    (`https://alertmanager.prod-gcp.nav.cloud.nais.io/` og tilsvarende for `dev-gcp`).
 2. Sett Grafana-alerten på pause.
 3. Slett Grafana-alerter som ikke er i bruk: duplikatet av «SQL-spørringer 99% alert»,
-   «pod restarts», og «Maskinporten-token» og «Suspekte kall siste døgn» hvis appene ikke kjører
-   (spørsmål 2).
+   «pod restarts», «Maskinporten-token» og «Suspekte kall siste døgn» (avklaring 2).
 4. «Frontend errors» og «log errors» (Loki) står urørt og aktive.
 
 Vi gjør dette for hånd i Grafana. Etterpå slettes `alerts_export.yml` i en egen commit.
@@ -308,14 +307,17 @@ README-en følger `klarsprak` og blir språkvasket før merge.
 
 - **Metrikken forsvinner.** Regelen gir tomt resultat og fyrer ikke. `MetrikkMangler` fyrer etter
   30 minutter. Dette er feilmodusen fra postmortem.
-- **Plattformmetrikk har byttet navn.** Ingressreglene bruker `nginx_ingress_controller_requests`.
-  Har Nais byttet ingress-controller, finnes ikke metrikken lenger. Hvert uttrykk testes i Grafana
-  Explore mot Mimir før merge. Gir et uttrykk tomt svar i dag, tar vi det opp i PR-en i stedet for
-  å deploye en regel som aldri fyrer.
+- **Plattformmetrikk har byttet navn.** Dette skjedde: `nginx_ingress_controller_requests` finnes
+  ikke lenger i Mimir, fordi Nais har byttet til HAProxy. Ingressreglene bruker
+  `haproxy_backend_http_responses_total`. Den har bare statusklasser, så 401 og 499 telles med i
+  4xx. `Ingress4xxFager` krever derfor minst 0,1 kall i sekundet.
+- **Mimir har alle cluster i samme tenant.** Uten filter summerer reglene dev og prod, og
+  `absent()` fyrer ikke når metrikken bare mangler i prod. Hver selektor filtrerer på
+  `k8s_cluster_name`.
 - **Spørring på tvers av namespace.** Reglene ligger i `fager`, men noen spør mot
   `permittering-og-nedbemanning`. Vi verifiserer i `prod-gcp` at regelen gir samme resultat i
   Console som i Explore. Begrenser Mimir spørringen til eget namespace, flyttes de reglene til
-  namespacet `permittering-og-nedbemanning` (se spørsmål 1).
+  namespacet `permittering-og-nedbemanning` (se avklaring 1).
 - **Doble varsler i overgangen.** Mellom deploy og pause i Grafana kan samme hendelse varsle to
   ganger. Det er kortvarig og bedre enn ingen varsling.
 - **En `PrometheusRule` virker ikke som forventet.** Vi opphever pausen på Grafana-alerten mens vi
@@ -328,23 +330,20 @@ README-en følger `klarsprak` og blir språkvasket før merge.
 - **Rettede namespace gir nye varsler.** OOMKilled, CrashLoopBackOff, replicas og BFF-feil dekker nå
   også permittering. Det kan komme varsler som aldri har kommet før. Det er riktig oppførsel.
 - **Slack-kanal.** Grafana sendte til `#team-fager-alerts`. Alertmanager sender til kanalen i Nais
-  Console. Er de forskjellige, havner varslene et annet sted (se spørsmål 5).
+  Console. Er de forskjellige, havner varslene et annet sted (se avklaring 5).
 
-## Åpne spørsmål
+## Avklaringer
 
-1. Kan en `PrometheusRule` i `fager` spørre mot metrikker i `permittering-og-nedbemanning`? Eller
-   skal permittering-reglene ligge i det namespacet, med sin egen Slack-kanal i Console?
-2. Kjører `altinn-rettigheter-proxy` og `altinn-varsel-firewall` fortsatt? Repoene er arkivert.
-   Kjører appene, må vi beholde «Maskinporten-token», «Suspekte kall» og ingressleddet for
-   `arbeidsgiver`.
-3. «Bruker-api rapportert altinn-feil»: skal vi beholde dagens logikk (over 100 kall og over 5
-   feil), eller gjøre den til ekte prosent som summary sier?
-4. «http requests, 4- og 500 feil» har `app="min-side-arbeidsgiver"` i spørringen, men
-   `app: min-side-arbeidsgiver-api` som label og «Backend» i summary. Er metrikken fra BFF-en i
-   `min-side-arbeidsgiver`, som spec-en antar?
-5. Hvilken Slack-kanal har team `fager` i Nais Console for `prod-gcp` og `dev-gcp`? Er det
-   `#team-fager-alerts`?
-6. Godtar vi «Valg i spec-en», særlig `felles/` og at `absent()`-regler får `severity: warning`?
+1. Permittering-reglene ligger i `fager` og spør mot `permittering-og-nedbemanning`. Teamet styrer
+   varslingen fra `fager`.
+2. `altinn-rettigheter-proxy` og `altinn-varsel-firewall` kjører ikke. Teamet håndterer ikke
+   lenger Maskinporten-token selv. «Maskinporten-token», «Suspekte kall» og ingressleddet for
+   `arbeidsgiver` flyttes ikke, og slettes i Grafana.
+3. «Bruker-api rapportert altinn-feil» beholder dagens logikk: over 5 feil og over 100 kall.
+4. `http_request_duration_seconds_count` i «http requests, 4- og 500 feil» kommer fra BFF-en i
+   `min-side-arbeidsgiver`.
+5. Alle alerts går til `#team-fager-alerts`, både fra `prod-gcp` og `dev-gcp`.
+6. «Valg i spec-en» er godtatt, også `felles/` og `severity: warning` på `absent()`-reglene.
 
 ## Ferdig når
 
@@ -352,7 +351,7 @@ README-en følger `klarsprak` og blir språkvasket før merge.
       etter Nais-malen
 - [ ] Alle regler i tabellen i *Regler per mappe* finnes, med `namespace` og `severity`
 - [ ] `MetrikkMangler` finnes i hver mappe med app-metrikker
-- [ ] Hvert uttrykk er testet i Grafana Explore og gir forventet resultat
+- [x] Hvert uttrykk er testet mot Mimir og gir forventet resultat
 - [ ] `.github/workflows/deploy.yaml` linter på PR og deployer til `dev-gcp` og `prod-gcp` på `main`,
       med minimale `permissions`, `timeout-minutes` og SHA-pinnede actions
 - [ ] Repoet er autorisert for deploy i Nais Console, og første deploy er grønn
