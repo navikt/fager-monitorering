@@ -28,6 +28,9 @@ metrikker som forsvinner med `absent()`.
 - 2 regler leser Loki (datasource `PEA2100DC89AE9FE2`): «Frontend errors» og «log errors».
 - «SQL-spørringer 99% alert» ligger inne to ganger, med likt innhold.
 - «pod restarts» er satt på pause (`isPaused: true`).
+- To alerts mangler i eksporten: «log errors (prometheus datasource)» og «Deploys per app». Panelene
+  på dashboardet `UWRH8TRnz` har ikke lenger en alert koblet til seg. Vi lager dem på nytt ut fra
+  spørringen i panelet.
 - Nesten alle har `noDataState: OK`. Forsvinner metrikken, går alerten til OK og ingen får vite
   det. Det er samme feilmodus som i postmortem. En PromQL-regel oppfører seg likt: et tomt resultat
   fyrer ikke.
@@ -200,7 +203,6 @@ App-til-repo er funnet med kodesøk i `navikt` (nais-manifest og metrikknavn).
 | økning notifikasjoner hentet | `arbeidsgiver-notifikasjon-produsent-api` | prod | `IngenNotifikasjonerHentet` | `for: 2d` |
 | Consumer lag dev alert | `arbeidsgiver-notifikasjon-produsent-api` | dev | `ConsumerLagNotifikasjon` | `severity: warning`, `> 100`, `for: 2h` |
 | Consumer lag alert b9626c34-… (`min-side-arbeidsgiver-*`) | `min-side-arbeidsgiver-api` | prod | `ConsumerLagMinSideArbeidsgiver` | `> 100`, `for: 1h` |
-| logginslagg på error nivå | `min-side-arbeidsgiver-api` | prod | `ErrorLoggMinSideArbeidsgiverApi` | `> 0` over 15m |
 | http requests, 4- og 500 feil | `min-side-arbeidsgiver` | prod | `HttpFeilMinSideArbeidsgiverApi` | Metrikken har `app="min-side-arbeidsgiver"`. Fra BFF-en (avklaring 4) |
 | Journalføring av permitteringsmelding | `permitteringsskjema-api` | prod | `JournalforingPermitteringForsinket` | `> 14400` (4 timer) |
 | HTTP 4xx / 5xx via ingress, ledd for `permittering` | `permittering` | prod | `Ingress4xxPermittering`, `Ingress5xxPermittering` | 4xx-vinduet er 12h som i dag |
@@ -210,6 +212,8 @@ App-til-repo er funnet med kodesøk i `navikt` (nais-manifest og metrikknavn).
 | CrashLoopBackoff | `felles` | prod | `CrashLoopBackOff` | Namespace rettet. `for: 15m` |
 | Deployments | `felles` | prod | `IngenTilgjengeligeReplicas` | Namespace rettet |
 | BFF HTTP 4xx & 5xx (utenom 401) | `felles` | prod | `BffHttpFeil` | Namespace rettet |
+| logginslagg på error nivå, og panelet «log errors (prometheus datasource)» | `felles` | prod | `LoggFeil` | `logback_events_total{level="error"}` per app i begge namespace, `> 0` over 5m. Summary som Loki-alerten «log errors», uten meldingen. Erstatter alerten som bare gjaldt `min-side-arbeidsgiver-api` |
+| Panelet «Deploys per app» | `felles` | prod | `AppDeployet` | `kube_replicaset_created` nyere enn 5 minutter. `severity: info`, `send_resolved: "false"` |
 
 Flyttes ikke: «pod restarts» (pause), «Frontend errors» og «log errors» (Loki), «Maskinporten-token»
 og «Suspekte kall siste døgn» (arkiverte repoer).
@@ -221,7 +225,7 @@ og «Suspekte kall siste døgn» (arkiverte repoer).
 | Mappe | Metrikker |
 |---|---|
 | `arbeidsgiver-notifikasjon-produsent-api` | `database_execution_seconds`, `graphql_bruker_altinn_success_total`, `kafka_consumer_retries_per_partition`, `processing_emergency_break`, `jobqueue_size`, `saker_hentet_total`, `notifikasjoner_hentet_total` |
-| `min-side-arbeidsgiver-api` | `logback_events_total{app="min-side-arbeidsgiver-api"}` |
+| `felles` | `logback_events_total{namespace="fager"}` |
 | `min-side-arbeidsgiver` | `http_request_duration_seconds_count{app="min-side-arbeidsgiver"}` |
 | `permitteringsskjema-api` | `permitteringsskjema_journalforing_oldest_seconds` |
 | `ekspertbistand` | `kafka_consumergroup_group_topic_sum_lag{group=~"fager\\.ekspertbistand\\..*"}` |

@@ -163,7 +163,11 @@ Nais har ikke dokumentert Loki-regler som kode. Disse to ligger derfor fortsatt 
 `fager`:
 
 - «Frontend errors» varsler om feil og exceptions som Faro rapporterer fra frontendene.
-- «log errors» varsler om logglinjer med nivå `ERROR` i `fager` og `permittering-og-nedbemanning`.
+- «log errors» varsler om logglinjer med nivå `ERROR` i `fager` og `permittering-og-nedbemanning`,
+  med feilmeldingen.
+
+`LoggFeil` i `felles/` varsler om de samme feilene ut fra `logback_events_total`. Den sier hvilken
+app som logget feil, men ikke hva feilen var.
 
 ## Lenker
 
