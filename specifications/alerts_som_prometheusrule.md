@@ -209,7 +209,7 @@ App-til-repo er funnet med kodesøk i `navikt` (nais-manifest og metrikknavn).
 | HTTP 4xx / 5xx via ingress, ledd for `permittering` | `permittering` | prod | `Ingress4xxPermittering`, `Ingress5xxPermittering` | 4xx-vinduet er 12h som i dag |
 | Consumer lag (`fager.ekspertbistand.*`) | `ekspertbistand` | prod | `ConsumerLagEkspertbistand` | `> 100`, `for: 5m`. Grafana hadde `noDataState: NoData`, så gruppa får `absent()` |
 | HTTP 4xx / 5xx via ingress, ledd for `fager` | `felles` | prod | `Ingress4xxFager`, `Ingress5xxFager` | |
-| OOMKilled | `felles` | prod | `OOMKilled` | Namespace rettet. Per app, ikke per pod: fyrer ved minst 2 restarter på 6 timer i pods som er OOMKilled. `severity: warning` |
+| OOMKilled | `felles` | prod | `OOMKilled` | Namespace rettet. Per app, ikke per pod: fyrer ved minst 2 restarter på 6 timer i pods som er OOMKilled og fortsatt kjører. Resolves når podene er byttet ut. `severity: warning` |
 | CrashLoopBackoff | `felles` | prod | `CrashLoopBackOff` | Namespace rettet. `for: 15m` |
 | Deployments | `felles` | prod | `IngenTilgjengeligeReplicas` | Namespace rettet |
 | BFF HTTP 4xx & 5xx (utenom 401) | `felles` | prod | `BffHttpFeil` | Namespace rettet |
