@@ -47,7 +47,7 @@ spec:
               changes((max by (namespace, pod, container) (kube_pod_container_status_restarts_total{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning"}))[6h:1m])
               * on (namespace, pod, container)
               max by (namespace, pod, container) (
-                max_over_time(kube_pod_container_status_last_terminated_reason{k8s_cluster_name="prod", reason="OOMKilled", namespace=~"fager|permittering-og-nedbemanning"}[6h])
+                kube_pod_container_status_last_terminated_reason{k8s_cluster_name="prod", reason="OOMKilled", namespace=~"fager|permittering-og-nedbemanning"}
               )
             ) >= 2
           labels:
@@ -110,7 +110,7 @@ spec:
             namespace: fager
             severity: critical
           annotations:
-            summary: "{{ $labels.k8s_cluster_name }} {{ $labels.namespace }}: {{ $labels.app }}\n\nse logs: https://grafana.nav.cloud.nais.io/a/grafana-lokiexplore-app/explore/service/{{ $labels.app }}/logs?from=now-60m&to=now&var-ds=PEA2100DC89AE9FE2&var-filters=service_name%7C%3D%7C{{ $labels.app }}&var-filters=k8s_cluster_name%7C%3D%7C{{ $labels.k8s_cluster_name }}&patterns=%5B%5D&var-fields=&var-levels=&var-metadata=&var-patterns=&var-lineFilterV2=&var-lineFilters=&timezone=browser&var-lineFormat=&var-jsonFields=&var-all-fields=&urlColumns=%5B%5D&visualizationType=%22logs%22&displayedFields=%5B%5D&userDisplayedFields=false&sortOrder=%22Descending%22&wrapLogMessage=true&prettifyLogMessage=false"
+            summary: "{{ $labels.k8s_cluster_name }} {{ $labels.namespace }}: {{ $labels.app }}\n\nse logs: https://grafana.nav.cloud.nais.io/a/grafana-lokiexplore-app/explore/service/{{ $labels.app }}/logs?from=now-24h&to=now&var-ds=PEA2100DC89AE9FE2&var-filters=service_name%7C%3D%7C{{ $labels.app }}&var-filters=k8s_cluster_name%7C%3D%7C{{ $labels.k8s_cluster_name }}&patterns=%5B%5D&var-fields=&var-levels=detected_level%7C%3D%7Cerror&var-metadata=&var-patterns=&var-lineFilterV2=&var-lineFilters=&timezone=browser&var-lineFormat=&var-jsonFields=&var-all-fields=&urlColumns=%5B%5D&visualizationType=%22logs%22&displayedFields=%5B%5D&userDisplayedFields=false&sortOrder=%22Descending%22&wrapLogMessage=true&prettifyLogMessage=false"
 
         - alert: ManglendeDeploy
           expr: |
