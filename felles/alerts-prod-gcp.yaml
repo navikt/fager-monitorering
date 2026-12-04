@@ -43,19 +43,20 @@ spec:
 
         - alert: OOMKilled
           expr: |
-            kube_pod_container_status_last_terminated_reason{k8s_cluster_name="prod", reason="OOMKilled", namespace=~"fager|permittering-og-nedbemanning"}
-            * on (namespace, pod, container) group_left
-            sum by (namespace, pod, container) (
-              increase(kube_pod_container_status_restarts_total{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning"}[10m])
-            ) > 0
-          for: 5m
+            sum by (namespace, container) (
+              changes((max by (namespace, pod, container) (kube_pod_container_status_restarts_total{k8s_cluster_name="prod", namespace=~"fager|permittering-og-nedbemanning"}))[6h:1m])
+              * on (namespace, pod, container)
+              max by (namespace, pod, container) (
+                max_over_time(kube_pod_container_status_last_terminated_reason{k8s_cluster_name="prod", reason="OOMKilled", namespace=~"fager|permittering-og-nedbemanning"}[6h])
+              )
+            ) >= 2
           labels:
             namespace: fager
-            severity: critical
+            severity: warning
           annotations:
-            summary: "OOMKilled restart loop: {{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }})"
-            consequence: "Containeren {{ $labels.container }} er OOMKilled og restartet {{ $value }} ganger de siste 10 minuttene."
-            action: "Øk minnegrensen eller let etter en minnelekkasje."
+            summary: "OOMKilled gjentatte ganger: {{ $labels.namespace }}/{{ $labels.container }}"
+            consequence: "{{ $labels.container }} er restartet {{ $value }} ganger de siste 6 timene, og minst én gang fordi containeren gikk tom for minne."
+            action: "Sjekk minnebruken mot minnegrensen i Nais-manifestet. Øk grensen, juster JVM-heap, eller let etter en minnelekkasje."
 
         - alert: CrashLoopBackOff
           expr: |

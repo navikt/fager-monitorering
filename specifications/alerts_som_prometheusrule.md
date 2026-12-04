@@ -209,7 +209,7 @@ App-til-repo er funnet med kodesøk i `navikt` (nais-manifest og metrikknavn).
 | HTTP 4xx / 5xx via ingress, ledd for `permittering` | `permittering` | prod | `Ingress4xxPermittering`, `Ingress5xxPermittering` | 4xx-vinduet er 12h som i dag |
 | Consumer lag (`fager.ekspertbistand.*`) | `ekspertbistand` | prod | `ConsumerLagEkspertbistand` | `> 100`, `for: 5m`. Grafana hadde `noDataState: NoData`, så gruppa får `absent()` |
 | HTTP 4xx / 5xx via ingress, ledd for `fager` | `felles` | prod | `Ingress4xxFager`, `Ingress5xxFager` | |
-| OOMKilled | `felles` | prod | `OOMKilled` | Namespace rettet |
+| OOMKilled | `felles` | prod | `OOMKilled` | Namespace rettet. Per app, ikke per pod: fyrer ved minst 2 restarter på 6 timer i pods som er OOMKilled. `severity: warning` |
 | CrashLoopBackoff | `felles` | prod | `CrashLoopBackOff` | Namespace rettet. `for: 15m` |
 | Deployments | `felles` | prod | `IngenTilgjengeligeReplicas` | Namespace rettet |
 | BFF HTTP 4xx & 5xx (utenom 401) | `felles` | prod | `BffHttpFeil` | Namespace rettet |
@@ -311,9 +311,10 @@ README-en følger `klarsprak` og blir språkvasket før merge.
 | `permittering/alerts-prod-gcp.yaml` | Ny |
 | `ekspertbistand/alerts-prod-gcp.yaml` | Ny |
 | `felles/alerts-prod-gcp.yaml` | Ny |
+| `felles/alerts-dev-gcp.yaml` | Ny |
 | `.github/workflows/deploy.yaml` | Ny: lint på PR, deploy til dev og prod på `main` |
 | `README.md` | Skrives fra bunnen, se *README* under *Tilnærming* |
-| `alerts_export.yml` | Committes som referanse nå (er ikke sporet i git ennå), slettes når migreringen er ferdig |
+| `alerts_export.yml` | Ble committet som referanse, og er slettet etter at Grafana-alertene ble satt på pause |
 
 ## Kanttilfeller og feilmodus
 
@@ -341,6 +342,11 @@ README-en følger `klarsprak` og blir språkvasket før merge.
   de gamle reglene i clusteret står uendret.
 - **Rettede namespace gir nye varsler.** OOMKilled, CrashLoopBackOff, replicas og BFF-feil dekker nå
   også permittering. Det kan komme varsler som aldri har kommet før. Det er riktig oppførsel.
+- **OOMKilled var for følsom.** Den første versjonen fyrte på hver enkelt OOM per pod. Å øke `for`
+  hjelper ikke, fordi restart-vinduet holder uttrykket sant en stund etter én OOM. Alle 21 OOM-ene
+  de 30 dagene før 4. desember skjedde ved 96–99 % av minnegrensen. Det var appens egen grense,
+  ikke press på noden. Regelen krever nå minst 2 restarter på 6 timer per app. Det ga 6 varsler på
+  30 dager i stedet for 21.
 - **Slack-kanal.** Grafana sendte til `#team-fager-alerts`. Alertmanager sender til kanalen i Nais
   Console. Er de forskjellige, havner varslene et annet sted (se avklaring 5).
 
@@ -359,16 +365,16 @@ README-en følger `klarsprak` og blir språkvasket før merge.
 
 ## Ferdig når
 
-- [ ] Én mappe per repo med alerts, pluss `felles/`, med `PrometheusRule` i `alerts-<cluster>.yaml`
+- [x] Én mappe per repo med alerts, pluss `felles/`, med `PrometheusRule` i `alerts-<cluster>.yaml`
       etter Nais-malen
-- [ ] Alle regler i tabellen i *Regler per mappe* finnes, med `namespace` og `severity`
-- [ ] `MetrikkMangler` finnes i hver mappe med app-metrikker
+- [x] Alle regler i tabellen i *Regler per mappe* finnes, med `namespace` og `severity`
+- [x] `MetrikkMangler` finnes i hver mappe med app-metrikker
 - [x] Hvert uttrykk er testet mot Mimir og gir forventet resultat
-- [ ] `.github/workflows/deploy.yaml` linter på PR og deployer til `dev-gcp` og `prod-gcp` på `main`,
+- [x] `.github/workflows/deploy.yaml` linter på PR og deployer til `dev-gcp` og `prod-gcp` på `main`,
       med minimale `permissions`, `timeout-minutes` og SHA-pinnede actions
-- [ ] Repoet er autorisert for deploy i Nais Console, og første deploy er grønn
+- [x] Repoet er autorisert for deploy i Nais Console, og første deploy er grønn
 - [ ] Reglene vises i Nais Console og Alertmanager i begge cluster
-- [ ] De migrerte alertene er satt på pause i Grafana
+- [x] De migrerte alertene er satt på pause i Grafana
 - [ ] Grafana-alerter som ikke er i bruk, er slettet. Bare Loki-alertene er fortsatt aktive
-- [ ] `README.md` dekker alle punktene under *README*, og er språkvasket
-- [ ] `alerts_export.yml` er slettet
+- [x] `README.md` dekker alle punktene under *README*, og er språkvasket
+- [x] `alerts_export.yml` er slettet
