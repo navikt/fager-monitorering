@@ -9,24 +9,6 @@ spec:
   groups:
     - name: felles-alerts
       rules:
-        - alert: Ingress4xxFager
-          expr: |
-            (
-              100 * (
-                sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy=~"fager_svc_.*", code="4xx"}[3m]))
-                /
-                sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy=~"fager_svc_.*"}[3m]))
-              ) > 25
-            )
-            and
-            sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy=~"fager_svc_.*"}[3m])) > 0.1
-          for: 5m
-          labels:
-            namespace: fager
-            severity: critical
-          annotations:
-            summary: "Over 25 % av kallene til {{ $labels.proxy }} via ingress gir HTTP 4xx."
-
         - alert: Ingress5xxFager
           expr: |
             100 * (

@@ -206,9 +206,9 @@ App-til-repo er funnet med kodesøk i `navikt` (nais-manifest og metrikknavn).
 | Consumer lag alert b9626c34-… (`min-side-arbeidsgiver-*`) | `min-side-arbeidsgiver-api` | prod | `ConsumerLagMinSideArbeidsgiver` | `> 100`, `for: 1h` |
 | http requests, 4- og 500 feil | `min-side-arbeidsgiver` | prod | `HttpFeilMinSideArbeidsgiverApi` | Metrikken har `app="min-side-arbeidsgiver"`. Fra BFF-en (avklaring 4) |
 | Journalføring av permitteringsmelding | `permitteringsskjema-api` | prod | `JournalforingPermitteringForsinket` | `> 14400` (4 timer) |
-| HTTP 4xx / 5xx via ingress, ledd for `permittering` | `permittering` | prod | `Ingress4xxPermittering`, `Ingress5xxPermittering` | 4xx-vinduet er 12h som i dag |
+| HTTP 4xx / 5xx via ingress, ledd for `permittering` | `permittering` | prod | `Ingress5xxPermittering` | 4xx-alerten er fjernet, se «Kanttilfeller og feilmodus» |
 | Consumer lag (`fager.ekspertbistand.*`) | `ekspertbistand` | prod | `ConsumerLagEkspertbistand` | `> 100`, `for: 5m`. Grafana hadde `noDataState: NoData`, så gruppa får `absent()` |
-| HTTP 4xx / 5xx via ingress, ledd for `fager` | `felles` | prod | `Ingress4xxFager`, `Ingress5xxFager` | |
+| HTTP 4xx / 5xx via ingress, ledd for `fager` | `felles` | prod | `Ingress5xxFager` | 4xx-alerten er fjernet, se «Kanttilfeller og feilmodus» |
 | OOMKilled | `felles` | prod | `OOMKilled` | Namespace rettet. Per app, ikke per pod: fyrer ved minst 2 restarter på 6 timer i pods som er OOMKilled og fortsatt kjører. Resolves når podene er byttet ut. `severity: warning` |
 | CrashLoopBackoff | `felles` | prod | `CrashLoopBackOff` | Namespace rettet. `for: 15m` |
 | Deployments | `felles` | prod | `IngenTilgjengeligeReplicas` | Namespace rettet |
@@ -323,7 +323,8 @@ README-en følger `klarsprak` og blir språkvasket før merge.
 - **Plattformmetrikk har byttet navn.** Dette skjedde: `nginx_ingress_controller_requests` finnes
   ikke lenger i Mimir, fordi Nais har byttet til HAProxy. Ingressreglene bruker
   `haproxy_backend_http_responses_total`. Den har bare statusklasser, så 401 og 499 telles med i
-  4xx. `Ingress4xxFager` krever derfor minst 0,1 kall i sekundet.
+  4xx. 4xx-alertene på ingress er derfor fjernet. En skanner ga 14 850 × 401 fra Wonderwall på
+  permittering og 2 874 × 404 på ekspertbistand-frontend på ett døgn, og begge alertene fyrte.
 - **Mimir har alle cluster i samme tenant.** Uten filter summerer reglene dev og prod, og
   `absent()` fyrer ikke når metrikken bare mangler i prod. Hver selektor filtrerer på
   `k8s_cluster_name`.

@@ -118,7 +118,10 @@ spanmetrics (`traces_spanmetrics_*`), som bare finnes når appen får trafikk.
 Nais bruker HAProxy som ingress-controller. `haproxy_backend_http_responses_total` har labelen
 `proxy="<namespace>_svc_<service>_<port>"`, for eksempel `fager_svc_min-side-arbeidsgiver_http`.
 `code` er bare statusklassen (`2xx`, `4xx`, `5xx`), så du kan ikke skille ut 401 eller 499.
-`Ingress4xxFager` krever derfor minst 0,1 kall i sekundet, ellers fyrer den på enkeltkall om natta.
+
+Vi har derfor ingen 4xx-alert på ingress. 401 fra Wonderwall og 404 på stier som skannere prøver,
+ga falske alarmer. Vi følger med på klientfeil via `BffHttpFeil`, feilrate fra spanmetrics og
+frontend-alertene i Grafana.
 
 ## Deploy
 

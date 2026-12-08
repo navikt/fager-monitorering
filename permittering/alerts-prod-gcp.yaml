@@ -9,20 +9,6 @@ spec:
   groups:
     - name: permittering-alerts
       rules:
-        - alert: Ingress4xxPermittering
-          expr: |
-            100 * (
-              sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy="permittering-og-nedbemanning_svc_permittering_http", code="4xx"}[12h]))
-              /
-              sum by (proxy) (rate(haproxy_backend_http_responses_total{k8s_cluster_name="prod", proxy="permittering-og-nedbemanning_svc_permittering_http"}[12h]))
-            ) > 25
-          for: 5m
-          labels:
-            namespace: fager
-            severity: critical
-          annotations:
-            summary: "Over 25 % av kallene til permittering via ingress har gitt HTTP 4xx siste 12 timer."
-
         - alert: Ingress5xxPermittering
           expr: |
             100 * (
